@@ -1,0 +1,382 @@
+/* ============================================================================
+   ACEDE — Thème principal de l'application
+   Variables CSS, mode sombre, sidebar, topbar, skeleton loaders
+   ============================================================================ */
+
+:root {
+  /* Couleurs institutionnelles ACEDE — surchargées par branding_styles() */
+  --acede-primaire: #0033a0;      /* bleu */
+  --acede-primaire-fonce: #002270;
+  --acede-primaire-clair: #e8eefb;
+  --acede-secondaire: #ffd100;    /* jaune */
+  --acede-accent: #ce1126;        /* rouge */
+  --acede-primaire-rgb: 0, 51, 160;
+  --acede-accent-rgb: 206, 17, 38;
+
+  /* Surfaces et textes (mode clair) */
+  --surface-fond: #f4f6fb;
+  --surface-carte: #ffffff;
+  --surface-sidebar: #0b2a6b;
+  --surface-topbar: #ffffff;
+  --texte-principal: #1c2434;
+  --texte-secondaire: #64748b;
+  --bordure: #e2e8f0;
+  --ombre: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .06);
+
+  --skeleton-base: #e5e9f0;
+  --skeleton-brillance: #f5f7fa;
+
+  --sidebar-largeur: 260px;
+  --sidebar-largeur-reduite: 72px;
+  --topbar-hauteur: 64px;
+  --rayon: 12px;
+}
+
+/* Mode sombre : activé via <html data-theme="dark"> */
+[data-theme="dark"] {
+  --surface-fond: #0f172a;
+  --surface-carte: #1e293b;
+  --surface-sidebar: #0b1121;
+  --surface-topbar: #1e293b;
+  --texte-principal: #e2e8f0;
+  --texte-secondaire: #94a3b8;
+  --bordure: #334155;
+  --ombre: 0 1px 3px rgba(0, 0, 0, .4);
+  --skeleton-base: #273449;
+  --skeleton-brillance: #33445e;
+  --acede-primaire-clair: #172554;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+body {
+  background-color: var(--surface-fond);
+  color: var(--texte-principal);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  transition: background-color .25s ease, color .25s ease;
+  min-height: 100vh;
+}
+
+a { text-decoration: none; }
+
+/* ---------------------------------------------------------------------------
+   Structure générale : sidebar + contenu
+--------------------------------------------------------------------------- */
+.app-wrapper { display: flex; min-height: 100vh; }
+
+.app-sidebar {
+  width: var(--sidebar-largeur);
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--surface-sidebar) 0%, var(--acede-primaire-fonce) 100%);
+  color: #cbd5e1;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 1040;
+  transition: width .25s ease, transform .25s ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.app-contenu {
+  flex: 1;
+  margin-left: var(--sidebar-largeur);
+  transition: margin-left .25s ease;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Sidebar réduite (desktop) */
+body.sidebar-reduite .app-sidebar { width: var(--sidebar-largeur-reduite); }
+body.sidebar-reduite .app-contenu { margin-left: var(--sidebar-largeur-reduite); }
+body.sidebar-reduite .app-sidebar .libelle-menu,
+body.sidebar-reduite .app-sidebar .sidebar-marque-texte,
+body.sidebar-reduite .app-sidebar .sidebar-section-titre { display: none; }
+body.sidebar-reduite .app-sidebar .nav-link { justify-content: center; }
+
+/* Sidebar mobile : cachée par défaut, glisse en offcanvas */
+@media (max-width: 991.98px) {
+  .app-sidebar { transform: translateX(-100%); }
+  .app-contenu { margin-left: 0 !important; }
+  body.sidebar-mobile-ouverte .app-sidebar { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,.4); }
+  .sidebar-voile {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, .5);
+    z-index: 1035;
+  }
+  body.sidebar-mobile-ouverte .sidebar-voile { display: block; }
+}
+
+/* Marque / logo dans la sidebar */
+.sidebar-marque {
+  display: flex; align-items: center; gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.sidebar-marque .logo-badge {
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--acede-secondaire);
+  color: var(--acede-primaire);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .8rem;
+}
+.sidebar-marque-texte .titre { color: #fff; font-weight: 700; font-size: 1rem; line-height: 1.1; }
+.sidebar-marque-texte .sous-titre { font-size: .7rem; color: #93a5cc; }
+
+.sidebar-section-titre {
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .08em;
+  color: #7d90bd; padding: 16px 20px 6px;
+}
+
+.app-sidebar .nav-link {
+  display: flex; align-items: center; gap: 12px;
+  color: #cbd5e1;
+  padding: 10px 16px;
+  margin: 2px 10px;
+  border-radius: 8px;
+  font-size: .92rem;
+  transition: background .15s ease, color .15s ease;
+  white-space: nowrap;
+}
+.app-sidebar .nav-link i { font-size: 1.1rem; width: 22px; text-align: center; flex-shrink: 0; }
+.app-sidebar .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.app-sidebar .nav-link.active {
+  background: var(--acede-secondaire);
+  color: var(--acede-primaire-fonce);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   Topbar fixe
+--------------------------------------------------------------------------- */
+.app-topbar {
+  height: var(--topbar-hauteur);
+  background: var(--surface-topbar);
+  border-bottom: 1px solid var(--bordure);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px;
+  position: sticky; top: 0;
+  z-index: 1030;
+  transition: background-color .25s ease;
+}
+
+.btn-icone {
+  width: 40px; height: 40px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--bordure);
+  background: transparent;
+  color: var(--texte-principal);
+  font-size: 1.1rem;
+  transition: background .15s ease;
+  position: relative;
+}
+.btn-icone:hover { background: var(--acede-primaire-clair); color: var(--acede-primaire); }
+
+.recherche-globale { max-width: 420px; flex: 1; }
+.recherche-globale .form-control {
+  background: var(--surface-fond);
+  border-color: var(--bordure);
+  color: var(--texte-principal);
+  border-radius: 10px;
+}
+.recherche-globale .form-control::placeholder { color: var(--texte-secondaire); }
+
+/* Indicateur en ligne / hors ligne */
+.indicateur-connexion { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--texte-secondaire); }
+.indicateur-connexion .point {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, .2);
+  transition: background .3s ease;
+}
+.indicateur-connexion.hors-ligne .point { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, .2); }
+
+.badge-notification {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 16px; height: 16px;
+  font-size: .6rem;
+  background: var(--acede-accent);
+  color: #fff;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+}
+
+/* Menu profil */
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--acede-primaire);
+  color: #fff; font-weight: 600; font-size: .9rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.profil-infos { line-height: 1.15; text-align: left; }
+.profil-infos .nom { font-size: .88rem; font-weight: 600; color: var(--texte-principal); }
+.profil-infos .role { font-size: .72rem; color: var(--texte-secondaire); }
+
+.dropdown-menu {
+  background: var(--surface-carte);
+  border-color: var(--bordure);
+  box-shadow: var(--ombre);
+  border-radius: var(--rayon);
+}
+.dropdown-menu .dropdown-item { color: var(--texte-principal); }
+.dropdown-menu .dropdown-item:hover { background: var(--acede-primaire-clair); color: var(--acede-primaire); }
+.dropdown-menu .dropdown-divider { border-color: var(--bordure); }
+
+/* ---------------------------------------------------------------------------
+   Contenu principal, cartes, tableaux
+--------------------------------------------------------------------------- */
+.app-main { padding: 24px; flex: 1; }
+
+.carte {
+  background: var(--surface-carte);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  transition: background-color .25s ease, transform .15s ease;
+}
+.carte:hover { transform: translateY(-1px); }
+
+.carte-stat { padding: 18px; display: flex; align-items: center; gap: 14px; height: 100%; }
+.carte-stat .icone {
+  width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+}
+.carte-stat .valeur { font-size: 1.45rem; font-weight: 700; line-height: 1.1; }
+.carte-stat .libelle { font-size: .78rem; color: var(--texte-secondaire); }
+
+.table { color: var(--texte-principal); }
+.table thead th {
+  font-size: .75rem; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--texte-secondaire);
+  border-color: var(--bordure);
+}
+.table td { border-color: var(--bordure); vertical-align: middle; }
+[data-theme="dark"] .table { --bs-table-bg: transparent; --bs-table-color: var(--texte-principal); }
+[data-theme="dark"] .table > :not(caption) > * > * { background-color: transparent; color: var(--texte-principal); }
+
+.btn { border-radius: 10px; }
+.btn-primary {
+  background: var(--acede-primaire);
+  border-color: var(--acede-primaire);
+}
+.btn-primary:hover, .btn-primary:focus {
+  background: var(--acede-primaire-fonce);
+  border-color: var(--acede-primaire-fonce);
+}
+
+.badge-statut { font-size: .72rem; padding: .35em .7em; border-radius: 20px; color: #fff; }
+
+/* ---------------------------------------------------------------------------
+   SKELETON LOADERS (effet shimmer animé)
+   Ne jamais afficher un simple texte « Chargement... »
+--------------------------------------------------------------------------- */
+@keyframes skeleton-brillance {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-brillance) 50%,
+    var(--skeleton-base) 75%);
+  background-size: 800px 100%;
+  animation: skeleton-brillance 1.4s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.skeleton-text { height: 14px; margin-bottom: 8px; width: 100%; }
+.skeleton-text.court { width: 40%; }
+.skeleton-text.moyen { width: 65%; }
+
+.skeleton-avatar { width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
+
+.skeleton-card { height: 84px; border-radius: var(--rayon); }
+
+.skeleton-chart { height: 280px; border-radius: var(--rayon); }
+
+.skeleton-table .skeleton-ligne {
+  display: flex; gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bordure);
+}
+.skeleton-table .skeleton-ligne .skeleton { height: 14px; flex: 1; margin: 0; }
+
+/* ---------------------------------------------------------------------------
+   Page de connexion
+--------------------------------------------------------------------------- */
+.page-connexion {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(1000px 500px at 85% -10%, color-mix(in srgb, var(--acede-secondaire) 18%, transparent), transparent 60%),
+    radial-gradient(800px 500px at -10% 110%, color-mix(in srgb, var(--acede-accent) 15%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--acede-primaire-fonce) 0%, var(--acede-primaire) 60%, color-mix(in srgb, var(--acede-primaire) 70%, white) 100%);
+}
+
+.carte-connexion {
+  width: 100%; max-width: 430px;
+  background: var(--surface-carte);
+  border-radius: 18px;
+  box-shadow: 0 25px 60px rgba(2, 8, 40, .45);
+  overflow: hidden;
+}
+.carte-connexion .entete {
+  background: linear-gradient(135deg, var(--acede-primaire) 0%, var(--acede-primaire-fonce) 100%);
+  padding: 30px 30px 24px;
+  text-align: center;
+  color: #fff;
+  position: relative;
+}
+.carte-connexion .entete::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, var(--acede-primaire) 33%, var(--acede-secondaire) 33% 66%, var(--acede-accent) 66%);
+}
+.carte-connexion .logo-rond {
+  width: 64px; height: 64px; margin: 0 auto 12px;
+  border-radius: 16px;
+  background: var(--acede-secondaire);
+  color: var(--acede-primaire);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.1rem;
+}
+.carte-connexion .corps { padding: 28px 30px 30px; }
+.carte-connexion .form-control {
+  border-radius: 10px; padding: .65rem .9rem;
+  background: var(--surface-fond); border-color: var(--bordure); color: var(--texte-principal);
+}
+.carte-connexion .form-control:focus {
+  border-color: var(--acede-primaire);
+  box-shadow: 0 0 0 .2rem rgba(var(--acede-primaire-rgb, 0, 51, 160), .15);
+}
+.carte-connexion .input-group-text {
+  background: var(--surface-fond); border-color: var(--bordure); color: var(--texte-secondaire);
+  border-radius: 10px 0 0 10px;
+}
+
+/* ---------------------------------------------------------------------------
+   Divers
+--------------------------------------------------------------------------- */
+.titre-page { font-size: 1.3rem; font-weight: 700; margin-bottom: 2px; }
+.sous-titre-page { color: var(--texte-secondaire); font-size: .85rem; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--bordure); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (max-width: 575.98px) {
+  .app-main { padding: 14px; }
+  .recherche-globale { display: none; }
+  .profil-infos { display: none; }
+  .indicateur-connexion .texte { display: none; }
+}

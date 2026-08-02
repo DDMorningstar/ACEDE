@@ -1,0 +1,25 @@
+# Environnement local (secrets)
+.env
+
+# Fichiers téléversés et générés
+/uploads/*
+!/uploads/.gitkeep
+/storage/*
+!/storage/.gitkeep
+/logs/*
+!/logs/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temporaires
+*.log
+*.tmp
+cookies.txt
+acede_*.txt

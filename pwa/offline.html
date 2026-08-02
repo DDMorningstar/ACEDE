@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hors connexion — ACEDE Membres</title>
+    <style>
+        /* Page autonome : aucun CDN requis en mode hors ligne */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #071c4d 0%, #0033a0 60%, #0a44c8 100%);
+            padding: 20px;
+        }
+        .carte {
+            background: #fff;
+            border-radius: 18px;
+            padding: 44px 36px;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(2, 8, 40, .45);
+            border-bottom: 5px solid;
+            border-image: linear-gradient(90deg, #0033a0 33%, #ffd100 33% 66%, #ce1126 66%) 1;
+        }
+        .icone {
+            width: 84px; height: 84px;
+            margin: 0 auto 20px;
+            border-radius: 22px;
+            background: #e8eefb;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px;
+        }
+        h1 { color: #1c2434; font-size: 1.35rem; margin-bottom: 10px; }
+        p { color: #64748b; font-size: .95rem; line-height: 1.6; margin-bottom: 24px; }
+        .btn {
+            display: inline-block;
+            background: #0033a0; color: #fff;
+            padding: 12px 28px;
+            border: none; border-radius: 10px;
+            font-size: .95rem; font-weight: 600;
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+        .btn:hover { background: #002270; }
+        .marque { margin-top: 24px; font-size: .75rem; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="carte">
+        <div class="icone">📡</div>
+        <h1>Vous êtes hors connexion</h1>
+        <p>
+            Impossible de joindre le serveur ACEDE.<br>
+            Vérifiez votre connexion Internet puis réessayez.
+            Les données déjà consultées restent disponibles.
+        </p>
+        <button class="btn" onclick="window.location.reload()">Réessayer</button>
+        <div class="marque">ACEDE — Gestion nationale des membres · RDC</div>
+    </div>
+    <script>
+        // Recharger automatiquement dès que la connexion revient
+        window.addEventListener('online', function () { window.location.reload(); });
+    </script>
+</body>
+</html>

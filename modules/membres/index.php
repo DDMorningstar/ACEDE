@@ -1,0 +1,306 @@
+<?php
+/**
+ * ACEDE — Module Membres : liste, recherche, fiche détaillée, actions
+ * (modification via le formulaire d'adhésion, suspension, suppression, export)
+ */
+require_once dirname(__DIR__, 2) . '/config/config.php';
+require MIDDLEWARE_PATH . '/auth_check.php';
+require_once MIDDLEWARE_PATH . '/permission_check.php';
+
+requirePermission('membres.voir');
+
+$titrePage = 'Membres';
+$pageActive = 'membres';
+
+// Provinces pour le filtre (comptes nationaux uniquement)
+$provinces = [];
+if (Auth::estNational()) {
+    $provinces = Database::getInstance()
+        ->query('SELECT id, nom FROM provinces WHERE deleted_at IS NULL ORDER BY nom')
+        ->fetchAll();
+}
+
+$rechercheInitiale = nettoyer((string) ($_GET['q'] ?? ''));
+
+require TEMPLATES_PATH . '/header.php';
+?>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="titre-page">Membres</h1>
+        <p class="sous-titre-page mb-0">Consultation et gestion du fichier des membres</p>
+    </div>
+    <div class="d-flex gap-2">
+        <?php if (Auth::peut('membres.exporter')): ?>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnExporter">
+                <i class="bi bi-download me-1"></i>Exporter CSV
+            </button>
+        <?php endif; ?>
+        <?php if (Auth::peut('membres.creer')): ?>
+            <a class="btn btn-primary btn-sm" href="<?= e(BASE_URL) ?>/modules/adhesions/formulaire.php">
+                <i class="bi bi-person-plus me-1"></i>Nouvelle adhésion
+            </a>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="carte p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small mb-1">Recherche</label>
+            <input type="search" class="form-control form-control-sm" id="filtreRecherche"
+                   value="<?= e($rechercheInitiale) ?>"
+                   placeholder="Nom, numéro national/provincial, téléphone...">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Statut</label>
+            <select class="form-select form-select-sm" id="filtreStatut">
+                <option value="">Tous</option>
+                <option value="en_cours">En cours</option>
+                <option value="actif">Actif</option>
+                <option value="suspendu">Suspendu</option>
+                <option value="radie">Radié</option>
+                <option value="decede">Décédé</option>
+                <option value="archive">Archivé</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Sexe</label>
+            <select class="form-select form-select-sm" id="filtreSexe">
+                <option value="">Tous</option>
+                <option value="M">Hommes</option>
+                <option value="F">Femmes</option>
+            </select>
+        </div>
+        <?php if (!empty($provinces)): ?>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Province</label>
+                <select class="form-select form-select-sm" id="filtreProvince">
+                    <option value="">Toutes</option>
+                    <?php foreach ($provinces as $p): ?>
+                        <option value="<?= (int) $p['id'] ?>"><?= e($p['nom']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        <?php endif; ?>
+        <div class="col-6 col-md-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="btnReinitialiser">
+                <i class="bi bi-x-circle me-1"></i>Réinitialiser
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Tableau -->
+<div class="carte p-3" id="blocListe">
+    <div class="contenu-skeleton skeleton-table">
+        <?php for ($i = 0; $i < 8; $i++): ?>
+            <div class="skeleton-ligne">
+                <span class="skeleton" style="flex: 0 0 130px;"></span>
+                <span class="skeleton"></span>
+                <span class="skeleton" style="flex: 0 0 80px;"></span>
+                <span class="skeleton" style="flex: 0 0 110px;"></span>
+                <span class="skeleton" style="flex: 0 0 90px;"></span>
+            </div>
+        <?php endfor; ?>
+    </div>
+
+    <div class="contenu-reel d-none">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-2">
+                <thead>
+                    <tr>
+                        <th>N° national / provincial</th>
+                        <th>Membre</th>
+                        <th>Sexe</th>
+                        <th>Téléphone</th>
+                        <th>Province</th>
+                        <th>Statut</th>
+                        <th>Enregistré le</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="corpsListe"></tbody>
+            </table>
+        </div>
+        <div id="paginationListe"></div>
+    </div>
+</div>
+
+<?php
+ob_start();
+?>
+<script src="<?= e(BASE_URL) ?>/assets/js/fiche-membre.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var etat = { page: 1 };
+    var peutModifier  = <?= Auth::peut('membres.modifier') ? 'true' : 'false' ?>;
+    var peutSuspendre = <?= Auth::peut('membres.suspendre') ? 'true' : 'false' ?>;
+    var peutSupprimer = <?= Auth::peut('membres.supprimer') ? 'true' : 'false' ?>;
+
+    var libellesStatut = App.libellesStatutMembre;
+
+    function filtres() {
+        var f = {
+            q: document.getElementById('filtreRecherche').value.trim(),
+            statut: document.getElementById('filtreStatut').value,
+            sexe: document.getElementById('filtreSexe').value
+        };
+        var selProvince = document.getElementById('filtreProvince');
+        if (selProvince) { f.province_id = selProvince.value; }
+        return f;
+    }
+
+    function chargerListe() {
+        App.montrerSkeleton('#blocListe');
+        var f = filtres();
+        var qs = new URLSearchParams({ page: etat.page });
+        Object.keys(f).forEach(function (k) { if (f[k]) { qs.append(k, f[k]); } });
+
+        App.ajax('api/membres/liste.php?' + qs.toString()).then(function (rep) {
+            if (!rep.success) { App.toast('error', rep.message); return; }
+            var corps = document.getElementById('corpsListe');
+
+            if (!rep.data.length) {
+                corps.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Aucun membre trouvé</td></tr>';
+            } else {
+                corps.innerHTML = rep.data.map(function (m) {
+                    var s = libellesStatut[m.statut] || [m.statut, '#6c757d'];
+                    var numeros = (m.numero_national ? '<div class="fw-semibold">' + App.esc(m.numero_national) + '</div>' : '')
+                        + (m.numero_provincial ? '<div class="small text-muted">' + App.esc(m.numero_provincial) + '</div>' : '');
+                    if (!numeros) { numeros = '<span class="text-muted">—</span>'; }
+
+                    var actions = '<div class="dropdown">'
+                        + '<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>'
+                        + '<ul class="dropdown-menu dropdown-menu-end">'
+                        + '<li><a class="dropdown-item js-voir" href="#" data-id="' + m.id + '"><i class="bi bi-eye me-2"></i>Voir la fiche</a></li>';
+                    if (peutModifier) {
+                        actions += '<li><a class="dropdown-item" href="<?= e(BASE_URL) ?>/modules/adhesions/formulaire.php?membre_id=' + m.id + '">'
+                            + '<i class="bi bi-pencil me-2"></i>Modifier</a></li>';
+                    }
+                    if (peutSuspendre) {
+                        if (m.statut === 'actif') {
+                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="suspendre"><i class="bi bi-pause-circle me-2"></i>Suspendre</a></li>';
+                        }
+                        if (m.statut === 'suspendu' || m.statut === 'radie') {
+                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="reactiver"><i class="bi bi-play-circle me-2"></i>Réactiver</a></li>';
+                        }
+                        if (m.statut !== 'decede' && m.statut !== 'radie') {
+                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="radier"><i class="bi bi-person-x me-2"></i>Radier</a></li>'
+                                + '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="decede"><i class="bi bi-heart me-2"></i>Déclarer décédé</a></li>';
+                        }
+                    }
+                    if (peutSupprimer) {
+                        actions += '<li><hr class="dropdown-divider"></li>'
+                            + '<li><a class="dropdown-item text-danger js-supprimer" href="#" data-id="' + m.id + '"><i class="bi bi-trash me-2"></i>Supprimer</a></li>';
+                    }
+                    actions += '</ul></div>';
+
+                    return '<tr>'
+                        + '<td>' + numeros + '</td>'
+                        + '<td class="fw-semibold">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' ')) + '</td>'
+                        + '<td>' + (m.sexe === 'M' ? 'H' : 'F') + '</td>'
+                        + '<td>' + App.esc(m.telephone || '—') + '</td>'
+                        + '<td>' + App.esc(m.province || '—') + '</td>'
+                        + '<td>' + App.badge(s[0], s[1]) + '</td>'
+                        + '<td class="text-nowrap">' + App.esc(m.date_enregistrement) + '</td>'
+                        + '<td class="text-end">' + actions + '</td>'
+                        + '</tr>';
+                }).join('');
+            }
+
+            App.pagination('#paginationListe', rep.meta, function (p) { etat.page = p; chargerListe(); });
+            App.cacherSkeleton('#blocListe');
+            brancherActions();
+        }).catch(function () { /* géré par App.ajax */ });
+    }
+
+    function brancherActions() {
+        document.querySelectorAll('.js-voir').forEach(function (lien) {
+            lien.addEventListener('click', function (e) { e.preventDefault(); App.ouvrirFicheMembre(lien.dataset.id); });
+        });
+        document.querySelectorAll('.js-statut').forEach(function (lien) {
+            lien.addEventListener('click', function (e) {
+                e.preventDefault();
+                var libelles = { suspendre: 'suspendre ce membre', reactiver: 'réactiver ce membre',
+                                 radier: 'radier ce membre', decede: 'déclarer ce membre décédé' };
+                App.confirmer('Confirmation', 'Voulez-vous vraiment ' + libelles[lien.dataset.action] + ' ?',
+                              'Oui, confirmer', lien.dataset.action !== 'reactiver').then(function (ok) {
+                    if (!ok) { return; }
+                    App.ajax('api/membres/statut.php', {
+                        method: 'POST',
+                        data: { id: parseInt(lien.dataset.id, 10), action: lien.dataset.action }
+                    }).then(function (rep) {
+                        App.toast(rep.success ? 'success' : 'error', rep.message);
+                        if (rep.success) { chargerListe(); }
+                    });
+                });
+            });
+        });
+        document.querySelectorAll('.js-supprimer').forEach(function (lien) {
+            lien.addEventListener('click', function (e) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Supprimer ce membre ?',
+                    input: 'text',
+                    inputLabel: 'Motif de la suppression (obligatoire)',
+                    inputPlaceholder: 'Ex : doublon confirmé, demande du membre...',
+                    showCancelButton: true,
+                    confirmButtonText: 'Supprimer',
+                    cancelButtonText: 'Annuler',
+                    confirmButtonColor: App.couleur('accent'),
+                    inputValidator: function (v) { if (!v || !v.trim()) { return 'Le motif est obligatoire.'; } }
+                }).then(function (r) {
+                    if (!r.isConfirmed) { return; }
+                    App.ajax('api/membres/supprimer.php', {
+                        method: 'POST',
+                        data: { id: parseInt(lien.dataset.id, 10), motif: r.value.trim() }
+                    }).then(function (rep) {
+                        App.toast(rep.success ? 'success' : 'error', rep.message);
+                        if (rep.success) { chargerListe(); }
+                    });
+                });
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Événements des filtres et boutons
+    // ------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', function () {
+        var relancer = function () { etat.page = 1; chargerListe(); };
+        document.getElementById('filtreRecherche').addEventListener('input', App.debounce(relancer));
+        document.getElementById('filtreStatut').addEventListener('change', relancer);
+        document.getElementById('filtreSexe').addEventListener('change', relancer);
+        var selProvince = document.getElementById('filtreProvince');
+        if (selProvince) { selProvince.addEventListener('change', relancer); }
+
+        document.getElementById('btnReinitialiser').addEventListener('click', function () {
+            document.getElementById('filtreRecherche').value = '';
+            document.getElementById('filtreStatut').value = '';
+            document.getElementById('filtreSexe').value = '';
+            if (selProvince) { selProvince.value = ''; }
+            relancer();
+        });
+
+        var btnExporter = document.getElementById('btnExporter');
+        if (btnExporter) {
+            btnExporter.addEventListener('click', function () {
+                var f = filtres();
+                var qs = new URLSearchParams();
+                Object.keys(f).forEach(function (k) { if (f[k]) { qs.append(k, f[k]); } });
+                window.location.href = App.baseUrl + '/api/membres/exporter.php?' + qs.toString();
+            });
+        }
+
+        chargerListe();
+    });
+})();
+</script>
+<?php
+$scriptsSupplementaires = ob_get_clean();
+require TEMPLATES_PATH . '/footer.php';

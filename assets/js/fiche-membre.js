@@ -1,0 +1,151 @@
+/**
+ * ACEDE — Fiche membre partagée (modal)
+ * Fournit App.ouvrirFicheMembre(id) : charge api/membres/detail.php et
+ * affiche la fiche complète dans un modal Bootstrap créé à la volée.
+ * Utilisé par les modules Membres, Validation et Cartes.
+ */
+(function (window, document) {
+    'use strict';
+
+    var App = window.App;
+
+    var LIBELLES_STATUT = {
+        en_cours: ['En cours', '#6c757d'], actif: ['Actif', '#198754'],
+        suspendu: ['Suspendu', '#fd7e14'], radie: ['Radié', '#842029'],
+        decede: ['Décédé', '#343a40'], archive: ['Archivé', '#495057']
+    };
+    App.libellesStatutMembre = LIBELLES_STATUT;
+
+    function assurerModal() {
+        var existant = document.getElementById('modalFicheMembre');
+        if (existant) { return existant; }
+        var div = document.createElement('div');
+        div.innerHTML =
+            '<div class="modal fade" id="modalFicheMembre" tabindex="-1" aria-hidden="true">'
+            + '<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">'
+            + '<div class="modal-header"><h5 class="modal-title"><i class="bi bi-person-vcard me-2"></i>Fiche du membre</h5>'
+            + '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>'
+            + '<div class="modal-body" id="contenuFicheMembre"></div>'
+            + '</div></div></div>';
+        document.body.appendChild(div.firstChild);
+        return document.getElementById('modalFicheMembre');
+    }
+
+    function ligne(libelle, valeur) {
+        return '<div class="col-6 col-md-4 mb-2"><div class="small text-muted">' + App.esc(libelle) + '</div>'
+            + '<div class="fw-semibold">' + (valeur ? App.esc(valeur) : '—') + '</div></div>';
+    }
+
+    function rendre(d) {
+        var m = d.membre;
+        var s = LIBELLES_STATUT[m.statut] || [m.statut, '#6c757d'];
+
+        var html = '<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">'
+            + '<div><div class="h5 mb-0">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' ')) + '</div>'
+            + '<div class="text-muted small">' + App.esc(m.numero_national || m.numero_provincial || 'Sans numéro') + '</div></div>'
+            + App.badge(s[0], s[1]) + '</div>';
+
+        html += '<h6 class="border-bottom pb-1 mt-3">Identité</h6><div class="row">'
+            + ligne('Sexe', m.sexe === 'M' ? 'Masculin' : 'Féminin')
+            + ligne('Date de naissance', m.date_naissance)
+            + ligne('Lieu de naissance', m.lieu_naissance)
+            + ligne('État civil', m.etat_civil)
+            + ligne('Nombre d\'enfants', m.nombre_enfants)
+            + ligne('Nationalité', m.nationalite)
+            + ligne('Groupe sanguin', m.groupe_sanguin)
+            + ligne('Signe particulier', m.signe_particulier)
+            + ligne('Province', m.province_nom)
+            + '</div>';
+
+        if (d.adresses && d.adresses.length) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Adresse</h6>';
+            d.adresses.forEach(function (a) {
+                var parties = [a.avenue_texte ? ('Av. ' + a.avenue_texte + (a.numero ? ' n°' + a.numero : '')) : null,
+                               a.quartier_nom ? 'Q. ' + a.quartier_nom : null,
+                               a.commune_nom ? 'C. ' + a.commune_nom : null,
+                               a.ville_nom,
+                               a.village_nom ? 'Vil. ' + a.village_nom : null,
+                               a.groupement_nom ? 'Grpt ' + a.groupement_nom : null,
+                               a.secteur_nom ? 'Sect. ' + a.secteur_nom : null,
+                               a.chefferie_nom ? 'Chef. ' + a.chefferie_nom : null,
+                               a.territoire_nom ? 'Terr. ' + a.territoire_nom : null,
+                               a.province_nom].filter(Boolean);
+                html += '<div class="mb-1">' + App.esc(parties.join(', ') || '—')
+                    + (a.reference ? ' <span class="text-muted small">(' + App.esc(a.reference) + ')</span>' : '') + '</div>';
+            });
+        }
+
+        if (d.contacts && d.contacts.length) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Contacts</h6><div class="row">';
+            d.contacts.forEach(function (c) {
+                html += ligne(c.type.charAt(0).toUpperCase() + c.type.slice(1), c.valeur);
+            });
+            html += '</div>';
+        }
+
+        if (d.profession || d.etudes) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Profession et études</h6><div class="row">';
+            if (d.profession) {
+                html += ligne('Profession', d.profession.profession) + ligne('Employeur', d.profession.employeur);
+            }
+            if (d.etudes) {
+                html += ligne('Niveau d\'études', d.etudes.niveau)
+                    + ligne('Filière / diplôme', d.etudes.filiere || d.etudes.diplome);
+            }
+            html += '</div>';
+        }
+
+        if (d.parrain) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Parrain</h6><div class="row">'
+                + ligne('Nom', d.parrain.parrain_membre_nom || d.parrain.nom_parrain)
+                + ligne('Téléphone', d.parrain.telephone_parrain)
+                + ligne('Lien', d.parrain.lien) + '</div>';
+        }
+
+        if (d.adhesion) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Dossier d\'adhésion</h6><div class="row">'
+                + ligne('N° dossier', d.adhesion.numero_dossier)
+                + '<div class="col-6 col-md-4 mb-2"><div class="small text-muted">Statut du dossier</div>'
+                + App.badge(d.adhesion.statut_libelle, d.adhesion.statut_couleur) + '</div>'
+                + ligne('Créé le', d.adhesion.cree_le) + '</div>';
+            if (d.adhesion.motif_rejet) {
+                html += '<div class="alert alert-danger py-2 small">Motif de rejet : ' + App.esc(d.adhesion.motif_rejet) + '</div>';
+            }
+            if (d.historique && d.historique.length) {
+                html += '<div class="small mt-2"><strong>Historique :</strong><ul class="mb-0">';
+                d.historique.forEach(function (h) {
+                    html += '<li>' + App.esc(h.date) + ' — ' + App.esc(h.nouveau)
+                        + (h.par ? ' <span class="text-muted">(par ' + App.esc(h.par) + ')</span>' : '')
+                        + (h.commentaire ? ' : <em>' + App.esc(h.commentaire) + '</em>' : '') + '</li>';
+                });
+                html += '</ul></div>';
+            }
+        }
+
+        if (d.carte) {
+            html += '<h6 class="border-bottom pb-1 mt-3">Carte de membre</h6><div class="row">'
+                + ligne('N° carte', d.carte.numero_carte)
+                + ligne('Statut', d.carte.statut)
+                + ligne('Validité', d.carte.emission + ' → ' + d.carte.expiration) + '</div>';
+        }
+
+        return html;
+    }
+
+    /**
+     * Ouvre la fiche d'un membre dans un modal.
+     * @param {number|string} id Identifiant du membre
+     */
+    App.ouvrirFicheMembre = function (id) {
+        var modalEl = assurerModal();
+        var conteneur = document.getElementById('contenuFicheMembre');
+        conteneur.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+        App.ajax('api/membres/detail.php?id=' + id).then(function (rep) {
+            conteneur.innerHTML = rep.success
+                ? rendre(rep.data)
+                : '<div class="alert alert-danger">' + App.esc(rep.message) + '</div>';
+        }).catch(function () { /* géré par App.ajax */ });
+    };
+})(window, document);

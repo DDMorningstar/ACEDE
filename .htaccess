@@ -1,0 +1,13 @@
+# ACEDE — Protection générale
+Options -Indexes
+
+# Interdire l'accès aux fichiers sensibles
+<FilesMatch "^\.env|\.env\.example|\.gitignore$">
+    Require all denied
+</FilesMatch>
+
+# Interdire l'exécution de PHP dans le dossier uploads
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,L]
+</IfModule>
