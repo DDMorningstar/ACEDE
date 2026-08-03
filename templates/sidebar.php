@@ -13,17 +13,17 @@ $pageActive = $pageActive ?? 'dashboard';
  * URL (null = module d'une phase future)]
  */
 $elementsMenu = [
-    ['dashboard',    'Tableau de bord',     'bi-speedometer2',      null,                BASE_URL . '/index.php'],
-    ['membres',      'Membres',             'bi-people',            'membres.voir',      BASE_URL . '/modules/membres/index.php'],
-    ['adhesions',    'Adhésions',           'bi-person-plus',       'membres.creer',     BASE_URL . '/modules/adhesions/index.php'],
-    ['validation',   'Validation',          'bi-clipboard-check',   'membres.valider',   BASE_URL . '/modules/validation/index.php'],
-    ['cartes',       'Cartes de membre',    'bi-credit-card-2-front', 'cartes.generer',  BASE_URL . '/modules/cartes/index.php'],
-    ['structures',   'Structures du parti', 'bi-diagram-3',         'structures.voir',   BASE_URL . '/modules/structures/index.php'],
-    ['territoire',   'Territoire',          'bi-geo-alt',           'territoire.voir',   BASE_URL . '/modules/territoire/index.php'],
-    ['utilisateurs', 'Utilisateurs',        'bi-person-gear',       'utilisateurs.voir', BASE_URL . '/modules/utilisateurs/index.php'],
-    ['rapports',     'Rapports',            'bi-bar-chart-line',    'rapports.voir',     BASE_URL . '/modules/rapports/index.php'],
-    ['audit',        'Journal d\'audit',    'bi-shield-check',      'audit.voir',        BASE_URL . '/modules/audit/index.php'],
-    ['parametres',   'Paramètres',          'bi-gear',              'parametres.voir',   BASE_URL . '/modules/parametres/index.php'],
+    ['dashboard',    'Tableau de bord',     'bi-speedometer2',      null,                route('dashboard')],
+    ['membres',      'Membres',             'bi-people',            'membres.voir',      route('membres')],
+    ['adhesions',    'Adhésions',           'bi-person-plus',       'membres.creer',     route('adhesions')],
+    ['validation',   'Validation',          'bi-clipboard-check',   'membres.valider',   route('validation')],
+    ['cartes',       'Cartes de membre',    'bi-credit-card-2-front', 'cartes.generer',  route('cartes')],
+    ['structures',   'Structures du parti', 'bi-diagram-3',         'structures.voir',   route('structures')],
+    ['territoire',   'Territoire',          'bi-geo-alt',           'territoire.voir',   route('territoire')],
+    ['utilisateurs', 'Utilisateurs',        'bi-person-gear',       'utilisateurs.voir', route('utilisateurs')],
+    ['rapports',     'Rapports',            'bi-bar-chart-line',    'rapports.voir',     route('rapports')],
+    ['audit',        'Journal d\'audit',    'bi-shield-check',      'audit.voir',        route('audit')],
+    ['parametres',   'Paramètres',          'bi-gear',              'parametres.voir',   route('parametres')],
 ];
 ?>
 <?php

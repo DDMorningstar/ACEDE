@@ -136,6 +136,7 @@ $logoParti = ($logoParti && is_file(ROOT_PATH . '/' . ltrim($logoParti, '/')))
     </style>
 </head>
 <body>
+<?php require TEMPLATES_PATH . '/loader.php'; ?>
     <div class="panneau">
         <div class="entete">
             <?php if ($logoParti): ?>

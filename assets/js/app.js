@@ -1,5 +1,6 @@
 /**
  * ACEDE — Utilitaires JavaScript globaux
+ * - Loader global (boot, barre haute, voile AJAX, transitions de page)
  * - Wrapper AJAX (fetch) avec jeton CSRF et gestion de session expirée
  * - Gestion du thème clair/sombre (persisté en localStorage)
  * - Sidebar rétractable (desktop) et offcanvas (mobile)
@@ -17,6 +18,75 @@
     // -----------------------------------------------------------------------
     App.baseUrl = (document.querySelector('meta[name="base-url"]') || {}).content || '';
     App.csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+    // -----------------------------------------------------------------------
+    // Loader global
+    // -----------------------------------------------------------------------
+    var _ajaxActifs = 0;
+    var _bootMasque = false;
+    var _veilTimer = null;
+
+    function elLoader(id) {
+        return document.getElementById(id);
+    }
+
+    function majTopLoader(actif) {
+        var bar = elLoader('acedeTopLoader');
+        if (!bar) { return; }
+        bar.classList.toggle('is-on', !!actif);
+        bar.setAttribute('aria-hidden', actif ? 'false' : 'true');
+    }
+
+    /** Démarre l'indicateur de chargement (barre haute ; voile si bloquant). */
+    App.montrerChargement = function (options) {
+        options = options || {};
+        _ajaxActifs += 1;
+        majTopLoader(true);
+        document.documentElement.classList.add('acede-loading');
+
+        if (options.voile) {
+            var veil = elLoader('acedeAjaxVeil');
+            var txt = elLoader('acedeAjaxVeilText');
+            if (txt && options.message) { txt.textContent = options.message; }
+            if (veil) {
+                clearTimeout(_veilTimer);
+                _veilTimer = setTimeout(function () {
+                    if (_ajaxActifs > 0) { veil.classList.add('is-on'); }
+                }, options.delaiVoile != null ? options.delaiVoile : 280);
+            }
+        }
+    };
+
+    /** Arrête l'indicateur de chargement (compte les requêtes concurrentes). */
+    App.cacherChargement = function () {
+        _ajaxActifs = Math.max(0, _ajaxActifs - 1);
+        if (_ajaxActifs > 0) { return; }
+        majTopLoader(false);
+        document.documentElement.classList.remove('acede-loading');
+        clearTimeout(_veilTimer);
+        var veil = elLoader('acedeAjaxVeil');
+        if (veil) { veil.classList.remove('is-on'); }
+    };
+
+    /** Masque le splash de démarrage. */
+    App.masquerBoot = function () {
+        if (_bootMasque) { return; }
+        _bootMasque = true;
+        var boot = elLoader('acedeBoot');
+        document.documentElement.classList.remove('acede-booting');
+        if (!boot) { return; }
+        boot.classList.add('is-done');
+        boot.setAttribute('aria-busy', 'false');
+        setTimeout(function () {
+            if (boot.parentNode) { boot.parentNode.removeChild(boot); }
+        }, 480);
+    };
+
+    /** Transition visuelle avant navigation interne. */
+    App.preparerNavigation = function () {
+        document.documentElement.classList.add('acede-page-leaving');
+        App.montrerChargement({ voile: false });
+    };
 
     /**
      * Couleur d'apparence (paramètres système).
@@ -52,6 +122,15 @@
      */
     App.ajax = function (url, options) {
         options = options || {};
+        var silencieux = !!options.silencieux;
+        if (!silencieux) {
+            App.montrerChargement({
+                voile: !!options.voile,
+                message: options.messageChargement || 'Chargement…',
+                delaiVoile: options.delaiVoile
+            });
+        }
+
         var config = {
             method: options.method || 'GET',
             headers: {
@@ -69,6 +148,8 @@
             config.body = JSON.stringify(options.data);
         }
 
+        // URLs professionnelles : api/foo/bar.php → api/foo/bar
+        url = String(url || '').replace(/\.php(?=\?|$)/, '');
         var urlComplete = /^https?:\/\//.test(url) ? url : App.baseUrl + '/' + url.replace(/^\//, '');
 
         return fetch(urlComplete, config).then(function (reponse) {
@@ -83,6 +164,8 @@
                 }
                 return json;
             });
+        }).finally(function () {
+            if (!silencieux) { App.cacherChargement(); }
         });
     };
 
@@ -98,7 +181,7 @@
             confirmButtonColor: App.couleur('primaire'),
             allowOutsideClick: false
         }).then(function () {
-            window.location.href = App.baseUrl + '/login.php';
+            window.location.href = App.baseUrl + '/connexion';
         });
     };
 
@@ -232,9 +315,55 @@
     };
 
     // -----------------------------------------------------------------------
+    // Boot loader : masquer après rendu (durée mini pour fluidité)
+    // -----------------------------------------------------------------------
+    (function initBoot() {
+        var debut = Date.now();
+        var minMs = 420;
+        function tenterMasquer() {
+            var reste = Math.max(0, minMs - (Date.now() - debut));
+            setTimeout(App.masquerBoot, reste);
+        }
+        if (document.readyState === 'complete') {
+            tenterMasquer();
+        } else {
+            window.addEventListener('load', tenterMasquer);
+            // Sécurité : ne jamais bloquer plus de 4s
+            setTimeout(App.masquerBoot, 4000);
+        }
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                document.documentElement.classList.remove('acede-page-leaving', 'acede-loading');
+                App.masquerBoot();
+                _ajaxActifs = 0;
+                majTopLoader(false);
+            }
+        });
+    })();
+
+    // -----------------------------------------------------------------------
     // Initialisation après chargement du DOM
     // -----------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', function () {
+
+        // --- Navigation interne : barre de progression ---
+        document.body.addEventListener('click', function (e) {
+            var lien = e.target.closest('a[href]');
+            if (!lien) { return; }
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+            if (lien.target && lien.target !== '' && lien.target !== '_self') { return; }
+            if (lien.hasAttribute('download') || lien.classList.contains('js-phase-future')) { return; }
+            var href = lien.getAttribute('href') || '';
+            if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) { return; }
+
+            var abs;
+            try { abs = new URL(href, window.location.href); } catch (err) { return; }
+            if (abs.origin !== window.location.origin) { return; }
+            if (App.baseUrl && abs.href.indexOf(App.baseUrl) !== 0) { return; }
+            if (abs.pathname === window.location.pathname && abs.search === window.location.search) { return; }
+
+            App.preparerNavigation();
+        }, true);
 
         // --- Sidebar : réduction (desktop) / offcanvas (mobile) ---
         var btnSidebar = document.getElementById('btnToggleSidebar');
@@ -305,9 +434,9 @@
                 }).then(function (resultat) {
                     if (resultat.isConfirmed) {
                         App.ajax('api/auth/logout.php', { method: 'POST' }).then(function (rep) {
-                            window.location.href = (rep.data && rep.data.redirect) || (App.baseUrl + '/login.php');
+                            window.location.href = (rep.data && rep.data.redirect) || (App.baseUrl + '/connexion');
                         }).catch(function () {
-                            window.location.href = App.baseUrl + '/login.php';
+                            window.location.href = App.baseUrl + '/connexion';
                         });
                     }
                 });
@@ -367,7 +496,7 @@
         if (rechercheGlobale) {
             rechercheGlobale.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' && rechercheGlobale.value.trim() !== '') {
-                    window.location.href = App.baseUrl + '/modules/membres/index.php?q='
+                    window.location.href = App.baseUrl + '/membres?q='
                         + encodeURIComponent(rechercheGlobale.value.trim());
                 }
             });

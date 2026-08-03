@@ -1,0 +1,128 @@
+# ACEDE — Hostinger / production (racine du domaine ou sous-domaine)
+# Docroot = public_html (ou racine du sous-domaine)
+# URLs : https://votredomaine.cd/membres
+Options -Indexes -MultiViews
+
+# Limites d'upload (si mod_php disponible ; sinon voir .user.ini)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+
+# Interdire l'accès aux fichiers sensibles
+<FilesMatch "^\.env|\.env\.example|\.gitignore$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Interdire l'exécution de PHP dans uploads
+    RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
+
+    # Bloquer l'accès web aux dossiers techniques
+    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib)/ - [F,END]
+
+    # ------------------------------------------------------------------
+    # Redirections 301 anciennes URLs → URLs propres
+    # ------------------------------------------------------------------
+    RewriteCond %{THE_REQUEST} \s/+login\.php[\s?] [NC]
+    RewriteRule ^login\.php$ /connexion [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ /tableau-de-bord [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+verifier\.php[\s?] [NC]
+    RewriteRule ^verifier\.php$ /verifier [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/membres/index\.php[\s?] [NC]
+    RewriteRule ^modules/membres/index\.php$ /membres [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/membres/imprimer\.php\?id=([0-9]+) [NC]
+    RewriteRule ^modules/membres/imprimer\.php$ /membres/imprimer/%1? [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/adhesions/index\.php[\s?] [NC]
+    RewriteRule ^modules/adhesions/index\.php$ /adhesions [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/adhesions/formulaire\.php\?membre_id=([0-9]+) [NC]
+    RewriteRule ^modules/adhesions/formulaire\.php$ /adhesions/formulaire/%1? [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/adhesions/formulaire\.php[\s?] [NC]
+    RewriteRule ^modules/adhesions/formulaire\.php$ /adhesions/formulaire [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/validation/index\.php[\s?] [NC]
+    RewriteRule ^modules/validation/index\.php$ /validation [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/cartes/index\.php[\s?] [NC]
+    RewriteRule ^modules/cartes/index\.php$ /cartes [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/cartes/imprimer\.php\?id=([0-9]+) [NC]
+    RewriteRule ^modules/cartes/imprimer\.php$ /cartes/imprimer/%1? [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/structures/index\.php[\s?] [NC]
+    RewriteRule ^modules/structures/index\.php$ /structures [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/territoire/index\.php[\s?] [NC]
+    RewriteRule ^modules/territoire/index\.php$ /territoire [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/utilisateurs/index\.php[\s?] [NC]
+    RewriteRule ^modules/utilisateurs/index\.php$ /utilisateurs [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/rapports/index\.php[\s?] [NC]
+    RewriteRule ^modules/rapports/index\.php$ /rapports [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/audit/index\.php[\s?] [NC]
+    RewriteRule ^modules/audit/index\.php$ /audit [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/parametres/index\.php[\s?] [NC]
+    RewriteRule ^modules/parametres/index\.php$ /parametres [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+modules/profil/index\.php[\s?] [NC]
+    RewriteRule ^modules/profil/index\.php$ /profil [R=301,L]
+
+    # ------------------------------------------------------------------
+    # Fichiers / dossiers existants
+    # ------------------------------------------------------------------
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [END]
+
+    # ------------------------------------------------------------------
+    # Routes propres
+    # ------------------------------------------------------------------
+    RewriteRule ^connexion/?$ login.php [END,QSA]
+    RewriteRule ^verifier/?$ verifier.php [END,QSA]
+    RewriteRule ^tableau-de-bord/?$ index.php [END,QSA]
+    RewriteRule ^$ index.php [END]
+
+    RewriteRule ^membres/?$ modules/membres/index.php [END,QSA]
+    RewriteRule ^membres/imprimer/([0-9]+)/?$ modules/membres/imprimer.php?id=$1 [END,QSA]
+
+    RewriteRule ^adhesions/?$ modules/adhesions/index.php [END,QSA]
+    RewriteRule ^adhesions/formulaire/?$ modules/adhesions/formulaire.php [END,QSA]
+    RewriteRule ^adhesions/formulaire/([0-9]+)/?$ modules/adhesions/formulaire.php?membre_id=$1 [END,QSA]
+
+    RewriteRule ^validation/?$ modules/validation/index.php [END,QSA]
+
+    RewriteRule ^cartes/?$ modules/cartes/index.php [END,QSA]
+    RewriteRule ^cartes/imprimer/([0-9]+)/?$ modules/cartes/imprimer.php?id=$1 [END,QSA]
+
+    RewriteRule ^structures/?$ modules/structures/index.php [END,QSA]
+    RewriteRule ^territoire/?$ modules/territoire/index.php [END,QSA]
+    RewriteRule ^utilisateurs/?$ modules/utilisateurs/index.php [END,QSA]
+    RewriteRule ^rapports/?$ modules/rapports/index.php [END,QSA]
+    RewriteRule ^audit/?$ modules/audit/index.php [END,QSA]
+    RewriteRule ^parametres/?$ modules/parametres/index.php [END,QSA]
+    RewriteRule ^profil/?$ modules/profil/index.php [END,QSA]
+
+    RewriteRule ^design/calibrage/?$ design/calibrage.php [END,QSA]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^api/(.+)$ api/$1.php [END,QSA]
+</IfModule>

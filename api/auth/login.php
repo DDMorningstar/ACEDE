@@ -33,7 +33,7 @@ try {
     if ($resultat['success']) {
         $u = Auth::utilisateur();
         Response::success($resultat['message'], [
-            'redirect'    => BASE_URL . '/index.php',
+            'redirect'    => route('dashboard'),
             'nom_complet' => $u['nom_complet'],
             'role'        => $u['role_libelle'],
         ]);

@@ -87,7 +87,7 @@ ob_start();
             if (!rep.data.length) {
                 corps.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">'
                     + 'Aucun membre validé pour le moment. '
-                    + '<a href="' + App.baseUrl + '/modules/validation/index.php">Ouvrir la validation</a>'
+                    + '<a href="' + App.baseUrl + '/validation">Ouvrir la validation</a>'
                     + '</td></tr>';
             } else {
                 corps.innerHTML = rep.data.map(function (m) {
@@ -103,7 +103,7 @@ ob_start();
                         + m.membre_id + '" title="Fiche"><i class="bi bi-eye"></i></button>';
                     if (peutImprimer && m.carte_id) {
                         actions += '<a class="btn btn-outline-primary" target="_blank" title="Aperçu"'
-                            + ' href="' + App.baseUrl + '/modules/cartes/imprimer.php?id=' + m.carte_id + '">'
+                            + ' href="' + App.baseUrl + '/cartes/imprimer/' + m.carte_id + '">'
                             + '<i class="bi bi-printer"></i></a>';
                     }
                     actions += '<a class="btn btn-success" href="' + zipUrl + '" title="Télécharger ZIP recto/verso">'

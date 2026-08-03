@@ -219,6 +219,30 @@ function generer_numero(PDO $pdo, string $table, string $colonne, string $prefix
 }
 
 /**
+ * N° national membre court et lisible : ACEDE-00001
+ * (sigle + séquence, sans RDC ni année).
+ */
+function generer_numero_national_membre(PDO $pdo): string
+{
+    $sigle = strtoupper(trim((string) param_systeme('sigle_parti', 'ACEDE')));
+    if ($sigle === '') {
+        $sigle = 'ACEDE';
+    }
+    $longueur = (int) param_systeme('longueur_sequence_numero', 5);
+    $longueur = max(3, min(6, $longueur));
+
+    $stmt = $pdo->query(
+        "SELECT MAX(CAST(SUBSTRING_INDEX(numero_national, '-', -1) AS UNSIGNED))
+         FROM membres
+         WHERE numero_national IS NOT NULL AND numero_national <> '' AND deleted_at IS NULL
+         FOR UPDATE"
+    );
+    $suivant = ((int) $stmt->fetchColumn()) + 1;
+
+    return $sigle . '-' . str_pad((string) $suivant, $longueur, '0', STR_PAD_LEFT);
+}
+
+/**
  * Crée une notification pour un utilisateur (jamais bloquant).
  */
 function notifier(?int $utilisateurId, string $titre, ?string $message = null, string $type = 'info', ?string $lien = null): void
@@ -243,12 +267,96 @@ function notifier(?int $utilisateurId, string $titre, ?string $message = null, s
     }
 }
 
-/** Redirige vers une URL (relative au projet ou absolue) puis stoppe. */
-function rediriger(string $url): void
+/**
+ * Construit une URL absolue du projet (chemins propres, compatibles WAMP /ACEDE).
+ * Ex. url('membres') → http://localhost/ACEDE/membres
+ */
+function url(string $chemin = '', array $query = []): string
 {
-    if (!preg_match('#^https?://#', $url)) {
-        $url = BASE_URL . '/' . ltrim($url, '/');
+    $chemin = trim($chemin);
+    if ($chemin === '' || $chemin === '/') {
+        $path = '/tableau-de-bord';
+    } else {
+        $path = '/' . ltrim($chemin, '/');
+        $path = rtrim($path, '/') ?: '/tableau-de-bord';
     }
+
+    $absolu = rtrim(BASE_URL, '/') . $path;
+    if ($query !== []) {
+        $absolu .= (strpos($absolu, '?') !== false ? '&' : '?') . http_build_query($query);
+    }
+    return $absolu;
+}
+
+/**
+ * Résout une route nommée (config/routes.php).
+ * Ex. route('membres.imprimer', ['id' => 8])
+ */
+function route(string $nom, array $params = []): string
+{
+    static $routes = null;
+    if ($routes === null) {
+        $fichier = ROOT_PATH . '/config/routes.php';
+        $routes = is_file($fichier) ? require $fichier : [];
+    }
+
+    if (!isset($routes[$nom])) {
+        return url($nom);
+    }
+
+    $modele = $routes[$nom];
+    $path = $modele;
+    foreach ($params as $cle => $valeur) {
+        $path = str_replace('{' . $cle . '}', rawurlencode((string) $valeur), $path);
+    }
+    // Placeholders non fournis → retirés proprement
+    $path = preg_replace('#/\{[a-zA-Z_]+\}#', '', $path);
+    if (!is_string($path) || $path === '') {
+        $path = $modele;
+    }
+
+    $query = [];
+    foreach ($params as $cle => $valeur) {
+        if (strpos($modele, '{' . $cle . '}') === false) {
+            $query[$cle] = $valeur;
+        }
+    }
+
+    return url(ltrim($path, '/'), $query);
+}
+
+/** Redirige vers une URL, un chemin propre ou une route nommée, puis stoppe. */
+function rediriger(string $cible): void
+{
+    if (preg_match('#^https?://#i', $cible)) {
+        $url = $cible;
+    } elseif (isset($cible[0]) && $cible[0] === '/') {
+        $url = url(ltrim($cible, '/'));
+    } elseif (substr($cible, -4) === '.php' || strpos($cible, '/') !== false) {
+        // Compat : anciennes cibles login.php, modules/membres/index.php
+        $map = [
+            'login.php' => 'login',
+            'index.php' => 'dashboard',
+            'verifier.php' => 'verifier',
+            'modules/membres/index.php' => 'membres',
+            'modules/adhesions/index.php' => 'adhesions',
+            'modules/adhesions/formulaire.php' => 'adhesions.formulaire',
+            'modules/validation/index.php' => 'validation',
+            'modules/cartes/index.php' => 'cartes',
+            'modules/structures/index.php' => 'structures',
+            'modules/territoire/index.php' => 'territoire',
+            'modules/utilisateurs/index.php' => 'utilisateurs',
+            'modules/rapports/index.php' => 'rapports',
+            'modules/audit/index.php' => 'audit',
+            'modules/parametres/index.php' => 'parametres',
+            'modules/profil/index.php' => 'profil',
+        ];
+        $cle = ltrim($cible, '/');
+        $url = isset($map[$cle]) ? route($map[$cle]) : url($cle);
+    } else {
+        $url = route($cible);
+    }
+
     header('Location: ' . $url);
     exit;
 }

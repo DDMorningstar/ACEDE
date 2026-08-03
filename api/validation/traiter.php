@@ -134,10 +134,7 @@ try {
     }
     if ($action === 'valider_national') {
         if (empty($adhesion['numero_national'])) {
-            $format = (string) param_systeme('format_numero_membre', 'ACEDE-RDC-{ANNEE}-{SEQUENCE}');
-            $prefixe = trim(str_replace(['{ANNEE}', '{SEQUENCE}'], '', $format), '-');
-            $longueur = (int) param_systeme('longueur_sequence_numero', 8);
-            $numeroAttribue = generer_numero($pdo, 'membres', 'numero_national', $prefixe, $longueur);
+            $numeroAttribue = generer_numero_national_membre($pdo);
             $stmt = $pdo->prepare('UPDATE membres SET numero_national = :numero, statut = \'actif\' WHERE id = :id');
             $stmt->execute([':numero' => $numeroAttribue, ':id' => $membreId]);
         } else {
@@ -175,7 +172,7 @@ try {
     notifier((int) $adhesion['created_by'],
         'Dossier ' . $adhesion['numero_dossier'],
         'Le dossier ' . $adhesion['numero_dossier'] . ' ' . $texteNotif . ($motif ? ' — ' . $motif : '') . '.',
-        $typeNotif, BASE_URL . '/modules/adhesions/index.php');
+        $typeNotif, route('adhesions'));
 
     Audit::log('membres', 'validation_' . $action, 'adhesion', $adhesionId,
         ['statut' => $adhesion['statut_code']],

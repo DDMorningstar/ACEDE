@@ -107,6 +107,12 @@ ACEDE/
 - Soft-delete + journal d’audit
 - `.htaccess` : pas d’exécution PHP dans `uploads/`, dossiers sensibles bloqués
 
+## Déploiement Hostinger
+
+Voir le guide détaillé : [`deploy/HOSTINGER.md`](deploy/HOSTINGER.md)
+
+En résumé : sous-domaine + SSL, PHP 8.2+, MySQL, copier `deploy/htaccess.hostinger` → `.htaccess`, créer `.env` prod, importer `schema.sql` + `seed.sql`.
+
 ## Licence
 
 Application interne ACEDE. Interface entièrement en français.

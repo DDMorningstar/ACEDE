@@ -1,0 +1,89 @@
+# ACEDE — WAMP local (http://localhost/ACEDE/...)
+# Copier vers /.htaccess pour le développement local.
+Options -Indexes -MultiViews
+
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+
+<FilesMatch "^\.env|\.env\.example|\.gitignore$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /ACEDE/
+
+    RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
+    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib)/ - [F,END]
+
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/login\.php[\s?] [NC]
+    RewriteRule ^login\.php$ /ACEDE/connexion [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ /ACEDE/tableau-de-bord [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/verifier\.php[\s?] [NC]
+    RewriteRule ^verifier\.php$ /ACEDE/verifier [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/membres/index\.php[\s?] [NC]
+    RewriteRule ^modules/membres/index\.php$ /ACEDE/membres [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/membres/imprimer\.php\?id=([0-9]+) [NC]
+    RewriteRule ^modules/membres/imprimer\.php$ /ACEDE/membres/imprimer/%1? [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/adhesions/index\.php[\s?] [NC]
+    RewriteRule ^modules/adhesions/index\.php$ /ACEDE/adhesions [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/adhesions/formulaire\.php\?membre_id=([0-9]+) [NC]
+    RewriteRule ^modules/adhesions/formulaire\.php$ /ACEDE/adhesions/formulaire/%1? [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/adhesions/formulaire\.php[\s?] [NC]
+    RewriteRule ^modules/adhesions/formulaire\.php$ /ACEDE/adhesions/formulaire [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/validation/index\.php[\s?] [NC]
+    RewriteRule ^modules/validation/index\.php$ /ACEDE/validation [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/cartes/index\.php[\s?] [NC]
+    RewriteRule ^modules/cartes/index\.php$ /ACEDE/cartes [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/cartes/imprimer\.php\?id=([0-9]+) [NC]
+    RewriteRule ^modules/cartes/imprimer\.php$ /ACEDE/cartes/imprimer/%1? [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/structures/index\.php[\s?] [NC]
+    RewriteRule ^modules/structures/index\.php$ /ACEDE/structures [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/territoire/index\.php[\s?] [NC]
+    RewriteRule ^modules/territoire/index\.php$ /ACEDE/territoire [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/utilisateurs/index\.php[\s?] [NC]
+    RewriteRule ^modules/utilisateurs/index\.php$ /ACEDE/utilisateurs [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/rapports/index\.php[\s?] [NC]
+    RewriteRule ^modules/rapports/index\.php$ /ACEDE/rapports [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/audit/index\.php[\s?] [NC]
+    RewriteRule ^modules/audit/index\.php$ /ACEDE/audit [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/parametres/index\.php[\s?] [NC]
+    RewriteRule ^modules/parametres/index\.php$ /ACEDE/parametres [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/+ACEDE/modules/profil/index\.php[\s?] [NC]
+    RewriteRule ^modules/profil/index\.php$ /ACEDE/profil [R=301,L]
+
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [END]
+
+    RewriteRule ^connexion/?$ login.php [END,QSA]
+    RewriteRule ^verifier/?$ verifier.php [END,QSA]
+    RewriteRule ^tableau-de-bord/?$ index.php [END,QSA]
+    RewriteRule ^$ index.php [END]
+    RewriteRule ^membres/?$ modules/membres/index.php [END,QSA]
+    RewriteRule ^membres/imprimer/([0-9]+)/?$ modules/membres/imprimer.php?id=$1 [END,QSA]
+    RewriteRule ^adhesions/?$ modules/adhesions/index.php [END,QSA]
+    RewriteRule ^adhesions/formulaire/?$ modules/adhesions/formulaire.php [END,QSA]
+    RewriteRule ^adhesions/formulaire/([0-9]+)/?$ modules/adhesions/formulaire.php?membre_id=$1 [END,QSA]
+    RewriteRule ^validation/?$ modules/validation/index.php [END,QSA]
+    RewriteRule ^cartes/?$ modules/cartes/index.php [END,QSA]
+    RewriteRule ^cartes/imprimer/([0-9]+)/?$ modules/cartes/imprimer.php?id=$1 [END,QSA]
+    RewriteRule ^structures/?$ modules/structures/index.php [END,QSA]
+    RewriteRule ^territoire/?$ modules/territoire/index.php [END,QSA]
+    RewriteRule ^utilisateurs/?$ modules/utilisateurs/index.php [END,QSA]
+    RewriteRule ^rapports/?$ modules/rapports/index.php [END,QSA]
+    RewriteRule ^audit/?$ modules/audit/index.php [END,QSA]
+    RewriteRule ^parametres/?$ modules/parametres/index.php [END,QSA]
+    RewriteRule ^profil/?$ modules/profil/index.php [END,QSA]
+    RewriteRule ^design/calibrage/?$ design/calibrage.php [END,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^api/(.+)$ api/$1.php [END,QSA]
+</IfModule>

@@ -13,5 +13,5 @@ if (!Auth::verifier()) {
     if (defined('ACEDE_API')) {
         Response::unauthorized();
     }
-    rediriger('login.php');
+    rediriger('login');
 }

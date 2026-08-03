@@ -8,7 +8,7 @@ require_once __DIR__ . '/config/config.php';
 
 // Déjà connecté ? Direction le tableau de bord.
 if (Auth::verifier()) {
-    rediriger('index.php');
+    rediriger('dashboard');
 }
 $jetonCsrf = Csrf::token();
 ?>
@@ -31,6 +31,7 @@ $jetonCsrf = Csrf::token();
     <?= branding_styles() ?>
 </head>
 <body>
+<?php require TEMPLATES_PATH . '/loader.php'; ?>
 <div class="page-connexion">
     <div class="carte-connexion">
         <div class="entete">
@@ -137,8 +138,10 @@ $jetonCsrf = Csrf::token();
         }
 
         chargement(true);
+        var topLoader = document.getElementById('acedeTopLoader');
+        if (topLoader) { topLoader.classList.add('is-on'); }
 
-        fetch(baseUrl + '/api/auth/login.php', {
+        fetch(baseUrl + '/api/auth/login', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json; charset=utf-8',
@@ -151,6 +154,7 @@ $jetonCsrf = Csrf::token();
         .then(function (reponse) { return reponse.json(); })
         .then(function (json) {
             if (json.success) {
+                document.documentElement.classList.add('acede-page-leaving');
                 Swal.fire({
                     icon: 'success',
                     title: 'Bienvenue !',
@@ -162,6 +166,7 @@ $jetonCsrf = Csrf::token();
                 });
             } else {
                 chargement(false);
+                if (topLoader) { topLoader.classList.remove('is-on'); }
                 Swal.fire({
                     icon: 'error',
                     title: 'Échec de connexion',
@@ -172,6 +177,7 @@ $jetonCsrf = Csrf::token();
         })
         .catch(function () {
             chargement(false);
+            if (topLoader) { topLoader.classList.remove('is-on'); }
             Swal.fire({
                 icon: 'error',
                 title: 'Erreur de communication',

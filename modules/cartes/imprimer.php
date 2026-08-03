@@ -77,16 +77,16 @@ try {
         'province' => mb_strtoupper((string) ($carte['province_nom'] ?? '—'), 'UTF-8'),
         'date_adhesion' => $dateAdhesion,
         'photo' => $carte['photo'] ?? null,
-        'url_verification' => BASE_URL . '/verifier.php?jeton=' . urlencode($carte['jeton_qr']),
+        'url_verification' => route('verifier', ['jeton' => $carte['jeton_qr']]),
     ]);
 } catch (Throwable $e) {
     error_log('[cartes/imprimer] ' . $e->getMessage());
     $erreurGeneration = $e->getMessage();
 }
 
-$urlZip = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=zip';
-$urlRecto = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=recto';
-$urlVerso = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=verso';
+$urlZip = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'zip']);
+$urlRecto = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'recto']);
+$urlVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'verso']);
 $cacheBust = $fichiers ? ('?v=' . time()) : '';
 ?>
 <!DOCTYPE html>
@@ -143,6 +143,7 @@ $cacheBust = $fichiers ? ('?v=' . time()) : '';
     </style>
 </head>
 <body>
+<?php require TEMPLATES_PATH . '/loader.php'; ?>
     <div class="barre-outils">
         <button type="button" id="btnImprimer">Imprimer</button>
         <?php if ($fichiers): ?>
@@ -150,7 +151,7 @@ $cacheBust = $fichiers ? ('?v=' . time()) : '';
             <a class="secondaire" href="<?= e($urlRecto) ?>">Recto PNG</a>
             <a class="secondaire" href="<?= e($urlVerso) ?>">Verso PNG</a>
         <?php endif; ?>
-        <a class="secondaire" href="<?= e(BASE_URL) ?>/modules/cartes/index.php">Retour</a>
+        <a class="secondaire" href="<?= e(route('cartes')) ?>">Retour</a>
     </div>
 
     <div class="info">
@@ -184,7 +185,7 @@ $cacheBust = $fichiers ? ('?v=' . time()) : '';
 
     <script>
         document.getElementById('btnImprimer').addEventListener('click', function () {
-            fetch(<?= json_encode(BASE_URL . '/api/cartes/action.php') ?>, {
+            fetch(<?= json_encode(url('api/cartes/action')) ?>, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json; charset=utf-8',

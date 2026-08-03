@@ -311,6 +311,91 @@ body.sidebar-reduite .app-sidebar .nav-link { justify-content: center; }
 .skeleton-table .skeleton-ligne .skeleton { height: 14px; flex: 1; margin: 0; }
 
 /* ---------------------------------------------------------------------------
+   LOADER GLOBAL (barre haute + voile AJAX) — le boot est dans templates/loader.php
+--------------------------------------------------------------------------- */
+.acede-top-loader {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 20010;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--acede-primaire), var(--acede-secondaire), var(--acede-accent));
+  box-shadow: 0 0 12px rgba(var(--acede-primaire-rgb), .45);
+  transition: opacity .15s ease;
+}
+.acede-top-loader.is-on {
+  opacity: 1;
+  animation: acede-top-progress 1.15s ease-in-out infinite;
+}
+@keyframes acede-top-progress {
+  0%   { transform: scaleX(.08); }
+  50%  { transform: scaleX(.72); }
+  100% { transform: scaleX(.96); }
+}
+
+.acede-ajax-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 19990;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 27, 58, .28);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s ease, visibility .2s ease;
+}
+.acede-ajax-veil.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.acede-ajax-veil__card {
+  min-width: 180px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: var(--surface-carte);
+  color: var(--texte-principal);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, .22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.acede-ajax-veil__spinner {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(var(--acede-primaire-rgb), .18);
+  border-top-color: var(--acede-primaire);
+  border-right-color: var(--acede-secondaire);
+  animation: acede-spin .75s linear infinite;
+}
+.acede-ajax-veil__text {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+@keyframes acede-spin { to { transform: rotate(360deg); } }
+
+html.acede-page-leaving .app-wrapper,
+html.acede-page-leaving .page-connexion {
+  opacity: .55;
+  transition: opacity .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acede-boot__ring,
+  .acede-boot__bar > span,
+  .acede-top-loader.is-on,
+  .acede-ajax-veil__spinner { animation: none !important; }
+  .acede-top-loader.is-on { transform: scaleX(.6); }
+}
+
+/* ---------------------------------------------------------------------------
    Page de connexion
 --------------------------------------------------------------------------- */
 .page-connexion {

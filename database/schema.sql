@@ -431,7 +431,7 @@ CREATE TABLE `affectations_politiques` (
 DROP TABLE IF EXISTS `membres`;
 CREATE TABLE `membres` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `numero_national` VARCHAR(30) NULL COMMENT 'Attribué à la validation nationale, ex: ACEDE-RDC-2026-00000001',
+  `numero_national` VARCHAR(30) NULL COMMENT 'Attribué à la validation nationale, ex: ACEDE-00001',
   `numero_provincial` VARCHAR(30) NULL COMMENT 'Attribué à la validation provinciale',
   `nom` VARCHAR(80) NOT NULL,
   `postnom` VARCHAR(80) NULL,

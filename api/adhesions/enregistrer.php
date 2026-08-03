@@ -460,7 +460,7 @@ try {
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $adminId) {
             notifier((int) $adminId, 'Nouveau dossier à vérifier',
                 'Le dossier ' . $numeroDossier . ' a été soumis pour validation.',
-                'info', BASE_URL . '/modules/validation/index.php');
+                'info', route('validation'));
         }
     }
 

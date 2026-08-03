@@ -29,7 +29,7 @@ function requirePermission(string $permission): void
         . '<body style="font-family:sans-serif;text-align:center;padding-top:10vh">'
         . '<h1>403 — Accès refusé</h1>'
         . '<p>Vous n\'avez pas la permission d\'accéder à cette page.</p>'
-        . '<p><a href="' . e(BASE_URL) . '/index.php">Retour au tableau de bord</a></p>'
+        . '<p><a href="' . e(route('dashboard')) . '">Retour au tableau de bord</a></p>'
         . '</body></html>';
     exit;
 }

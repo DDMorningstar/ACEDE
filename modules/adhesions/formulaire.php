@@ -27,7 +27,7 @@ require TEMPLATES_PATH . '/header.php';
         <h1 class="titre-page"><?= e($titrePage) ?></h1>
         <p class="sous-titre-page mb-0">Renseignez la fiche du membre puis enregistrez le dossier</p>
     </div>
-    <a class="btn btn-outline-secondary btn-sm" href="<?= e(BASE_URL) ?>/modules/adhesions/index.php">
+    <a class="btn btn-outline-secondary btn-sm" href="<?= e(route('adhesions')) ?>">
         <i class="bi bi-arrow-left me-1"></i>Retour aux dossiers
     </a>
 </div>
@@ -482,7 +482,7 @@ ob_start();
         App.ajax('api/membres/detail.php?id=' + membreId).then(function (rep) {
             if (!rep.success) {
                 Swal.fire({ icon: 'error', title: 'Erreur', text: rep.message })
-                    .then(function () { window.location.href = App.baseUrl + '/modules/adhesions/index.php'; });
+                    .then(function () { window.location.href = App.baseUrl + '/adhesions'; });
                 return;
             }
             var d = rep.data, m = d.membre;
@@ -599,7 +599,7 @@ ob_start();
                 Swal.fire({ icon: 'error', title: rep.message, text: details });
                 return;
             }
-            var suite = function () { window.location.href = App.baseUrl + '/modules/adhesions/index.php'; };
+            var suite = function () { window.location.href = App.baseUrl + '/adhesions'; };
             if (rep.data.doublons && rep.data.doublons.length) {
                 var liste = rep.data.doublons.map(function (x) {
                     return '• ' + x.nom_complet + (x.date_naissance ? ' (né(e) le ' + x.date_naissance + ')' : '')

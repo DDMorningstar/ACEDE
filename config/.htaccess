@@ -1,3 +1,2 @@
-﻿# Accès interdit depuis le navigateur
+﻿# Interdire l'accès HTTP direct
 Require all denied
-

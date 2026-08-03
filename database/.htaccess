@@ -1,3 +1,2 @@
-﻿# Accès interdit depuis le navigateur
+﻿# Interdire l'accès HTTP direct (install / SQL / migrations)
 Require all denied
-

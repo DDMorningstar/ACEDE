@@ -37,7 +37,7 @@ require TEMPLATES_PATH . '/header.php';
             </button>
         <?php endif; ?>
         <?php if (Auth::peut('membres.creer')): ?>
-            <a class="btn btn-primary btn-sm" href="<?= e(BASE_URL) ?>/modules/adhesions/formulaire.php">
+            <a class="btn btn-primary btn-sm" href="<?= e(route('adhesions.formulaire')) ?>">
                 <i class="bi bi-person-plus me-1"></i>Nouvelle adhésion
             </a>
         <?php endif; ?>
@@ -137,10 +137,9 @@ ob_start();
     'use strict';
 
     var etat = { page: 1 };
-    var peutModifier  = <?= Auth::peut('membres.modifier') ? 'true' : 'false' ?>;
+    var peutModifier = <?= Auth::peut('membres.modifier') ? 'true' : 'false' ?>;
     var peutSuspendre = <?= Auth::peut('membres.suspendre') ? 'true' : 'false' ?>;
     var peutSupprimer = <?= Auth::peut('membres.supprimer') ? 'true' : 'false' ?>;
-
     var libellesStatut = App.libellesStatutMembre;
 
     function filtres() {
@@ -173,31 +172,38 @@ ob_start();
                         + (m.numero_provincial ? '<div class="small text-muted">' + App.esc(m.numero_provincial) + '</div>' : '');
                     if (!numeros) { numeros = '<span class="text-muted">—</span>'; }
 
-                    var actions = '<div class="dropdown">'
-                        + '<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>'
-                        + '<ul class="dropdown-menu dropdown-menu-end">'
-                        + '<li><a class="dropdown-item js-voir" href="#" data-id="' + m.id + '"><i class="bi bi-eye me-2"></i>Voir la fiche</a></li>';
+                    var actions = '<div class="d-inline-flex flex-nowrap gap-1 justify-content-end">'
+                        + '<button type="button" class="btn btn-sm btn-outline-primary js-voir" data-id="' + m.id + '" title="Voir la fiche">'
+                        + '<i class="bi bi-eye"></i></button>'
+                        + '<a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" title="Imprimer la fiche"'
+                        + ' href="<?= e(route('membres')) ?>/imprimer/' + m.id + '">'
+                        + '<i class="bi bi-printer"></i></a>';
                     if (peutModifier) {
-                        actions += '<li><a class="dropdown-item" href="<?= e(BASE_URL) ?>/modules/adhesions/formulaire.php?membre_id=' + m.id + '">'
-                            + '<i class="bi bi-pencil me-2"></i>Modifier</a></li>';
+                        actions += '<a class="btn btn-sm btn-outline-secondary" title="Modifier"'
+                            + ' href="<?= e(route('adhesions.formulaire')) ?>/' + m.id + '">'
+                            + '<i class="bi bi-pencil"></i></a>';
                     }
                     if (peutSuspendre) {
                         if (m.statut === 'actif') {
-                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="suspendre"><i class="bi bi-pause-circle me-2"></i>Suspendre</a></li>';
+                            actions += '<button type="button" class="btn btn-sm btn-outline-warning js-statut" data-id="' + m.id
+                                + '" data-action="suspendre" title="Suspendre"><i class="bi bi-pause-circle"></i></button>';
                         }
                         if (m.statut === 'suspendu' || m.statut === 'radie') {
-                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="reactiver"><i class="bi bi-play-circle me-2"></i>Réactiver</a></li>';
+                            actions += '<button type="button" class="btn btn-sm btn-outline-success js-statut" data-id="' + m.id
+                                + '" data-action="reactiver" title="Réactiver"><i class="bi bi-play-circle"></i></button>';
                         }
                         if (m.statut !== 'decede' && m.statut !== 'radie') {
-                            actions += '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="radier"><i class="bi bi-person-x me-2"></i>Radier</a></li>'
-                                + '<li><a class="dropdown-item js-statut" href="#" data-id="' + m.id + '" data-action="decede"><i class="bi bi-heart me-2"></i>Déclarer décédé</a></li>';
+                            actions += '<button type="button" class="btn btn-sm btn-outline-secondary js-statut" data-id="' + m.id
+                                + '" data-action="radier" title="Radier"><i class="bi bi-person-x"></i></button>'
+                                + '<button type="button" class="btn btn-sm btn-outline-dark js-statut" data-id="' + m.id
+                                + '" data-action="decede" title="Déclarer décédé"><i class="bi bi-heart"></i></button>';
                         }
                     }
                     if (peutSupprimer) {
-                        actions += '<li><hr class="dropdown-divider"></li>'
-                            + '<li><a class="dropdown-item text-danger js-supprimer" href="#" data-id="' + m.id + '"><i class="bi bi-trash me-2"></i>Supprimer</a></li>';
+                        actions += '<button type="button" class="btn btn-sm btn-outline-danger js-supprimer" data-id="' + m.id
+                            + '" title="Supprimer"><i class="bi bi-trash"></i></button>';
                     }
-                    actions += '</ul></div>';
+                    actions += '</div>';
 
                     var photo = m.photo
                         ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt=""'
@@ -215,7 +221,7 @@ ob_start();
                         + '<td>' + App.esc(m.province || '—') + '</td>'
                         + '<td>' + App.badge(s[0], s[1]) + '</td>'
                         + '<td class="text-nowrap">' + App.esc(m.date_enregistrement) + '</td>'
-                        + '<td class="text-end">' + actions + '</td>'
+                        + '<td class="text-end text-nowrap">' + actions + '</td>'
                         + '</tr>';
                 }).join('');
             }
@@ -227,20 +233,27 @@ ob_start();
     }
 
     function brancherActions() {
-        document.querySelectorAll('.js-voir').forEach(function (lien) {
-            lien.addEventListener('click', function (e) { e.preventDefault(); App.ouvrirFicheMembre(lien.dataset.id); });
+        document.querySelectorAll('.js-voir').forEach(function (btn) {
+            btn.addEventListener('click', function () { App.ouvrirFicheMembre(btn.dataset.id); });
         });
-        document.querySelectorAll('.js-statut').forEach(function (lien) {
-            lien.addEventListener('click', function (e) {
-                e.preventDefault();
-                var libelles = { suspendre: 'suspendre ce membre', reactiver: 'réactiver ce membre',
-                                 radier: 'radier ce membre', decede: 'déclarer ce membre décédé' };
-                App.confirmer('Confirmation', 'Voulez-vous vraiment ' + libelles[lien.dataset.action] + ' ?',
-                              'Oui, confirmer', lien.dataset.action !== 'reactiver').then(function (ok) {
+        document.querySelectorAll('.js-statut').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var libelles = {
+                    suspendre: 'suspendre ce membre',
+                    reactiver: 'réactiver ce membre',
+                    radier: 'radier ce membre',
+                    decede: 'déclarer ce membre décédé'
+                };
+                App.confirmer(
+                    'Confirmation',
+                    'Voulez-vous vraiment ' + libelles[btn.dataset.action] + ' ?',
+                    'Oui, confirmer',
+                    btn.dataset.action !== 'reactiver'
+                ).then(function (ok) {
                     if (!ok) { return; }
                     App.ajax('api/membres/statut.php', {
                         method: 'POST',
-                        data: { id: parseInt(lien.dataset.id, 10), action: lien.dataset.action }
+                        data: { id: parseInt(btn.dataset.id, 10), action: btn.dataset.action }
                     }).then(function (rep) {
                         App.toast(rep.success ? 'success' : 'error', rep.message);
                         if (rep.success) { chargerListe(); }
@@ -248,9 +261,8 @@ ob_start();
                 });
             });
         });
-        document.querySelectorAll('.js-supprimer').forEach(function (lien) {
-            lien.addEventListener('click', function (e) {
-                e.preventDefault();
+        document.querySelectorAll('.js-supprimer').forEach(function (btn) {
+            btn.addEventListener('click', function () {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Supprimer ce membre ?',
@@ -266,7 +278,7 @@ ob_start();
                     if (!r.isConfirmed) { return; }
                     App.ajax('api/membres/supprimer.php', {
                         method: 'POST',
-                        data: { id: parseInt(lien.dataset.id, 10), motif: r.value.trim() }
+                        data: { id: parseInt(btn.dataset.id, 10), motif: r.value.trim() }
                     }).then(function (rep) {
                         App.toast(rep.success ? 'success' : 'error', rep.message);
                         if (rep.success) { chargerListe(); }

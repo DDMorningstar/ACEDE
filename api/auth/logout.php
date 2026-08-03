@@ -15,5 +15,5 @@ Csrf::validerRequete();
 Auth::deconnecter();
 
 Response::success('Vous avez été déconnecté avec succès.', [
-    'redirect' => BASE_URL . '/login.php',
+    'redirect' => route('login'),
 ]);

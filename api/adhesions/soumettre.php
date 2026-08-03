@@ -83,7 +83,7 @@ try {
     foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $adminId) {
         notifier((int) $adminId, 'Dossier soumis',
             'Le dossier ' . $adhesion['numero_dossier'] . ' attend votre vérification.',
-            'info', BASE_URL . '/modules/validation/index.php');
+            'info', route('validation'));
     }
 
     Audit::log('membres', 'soumission', 'adhesion', $adhesionId,

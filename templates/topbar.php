@@ -76,7 +76,7 @@ foreach (preg_split('/\s+/', trim($u['nom_complet'] ?? '')) as $mot) {
                 </li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
-                    <a class="dropdown-item" href="<?= e(BASE_URL) ?>/modules/profil/index.php">
+                    <a class="dropdown-item" href="<?= e(route('profil')) ?>">
                         <i class="bi bi-person me-2"></i>Mon profil
                     </a>
                 </li>

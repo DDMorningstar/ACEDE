@@ -83,7 +83,7 @@ try {
         'province' => mb_strtoupper((string) ($carte['province_nom'] ?? '—'), 'UTF-8'),
         'date_adhesion' => $dateAdhesion,
         'photo' => $carte['photo'] ?? null,
-        'url_verification' => BASE_URL . '/verifier.php?jeton=' . urlencode($carte['jeton_qr']),
+        'url_verification' => route('verifier', ['jeton' => $carte['jeton_qr']]),
     ]);
 
     $cle = $type === 'zip' ? 'zip' : $type;

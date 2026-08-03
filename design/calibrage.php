@@ -135,6 +135,7 @@ $defauts = [
     </style>
 </head>
 <body>
+<?php require TEMPLATES_PATH . '/loader.php'; ?>
 <header>
     <div>
         <h1>Calibrage — déplacer &amp; redimensionner</h1>
@@ -145,7 +146,7 @@ $defauts = [
         <button type="button" data-face="verso">Verso</button>
         <button type="button" id="btnCode">Générer PHP</button>
         <button type="button" class="sec" id="btnCopier">Copier</button>
-        <a class="sec" href="<?= e(BASE_URL) ?>/modules/cartes/index.php">Retour</a>
+        <a class="sec" href="<?= e(route('cartes')) ?>">Retour</a>
     </div>
 </header>
 

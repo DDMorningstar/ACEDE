@@ -40,6 +40,11 @@
             + '<div class="modal-header"><h5 class="modal-title"><i class="bi bi-person-vcard me-2"></i>Fiche du membre</h5>'
             + '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>'
             + '<div class="modal-body" id="contenuFicheMembre"></div>'
+            + '<div class="modal-footer flex-wrap gap-2">'
+            + '<a class="btn btn-primary" id="btnImprimerFicheMembre" target="_blank" rel="noopener">'
+            + '<i class="bi bi-printer me-1"></i>Imprimer la fiche officielle</a>'
+            + '<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>'
+            + '</div>'
             + '</div></div></div>';
         document.body.appendChild(div.firstChild);
         return document.getElementById('modalFicheMembre');
@@ -158,13 +163,28 @@
     App.ouvrirFicheMembre = function (id) {
         var modalEl = assurerModal();
         var conteneur = document.getElementById('contenuFicheMembre');
-        conteneur.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+        var btnPrint = document.getElementById('btnImprimerFicheMembre');
+        conteneur.innerHTML = '<div class="text-center py-5">'
+            + '<div class="acede-ajax-veil__spinner mx-auto mb-3"></div>'
+            + '<div class="small text-muted">Chargement de la fiche…</div></div>';
+        if (btnPrint) {
+            btnPrint.classList.add('disabled');
+            btnPrint.setAttribute('aria-disabled', 'true');
+            btnPrint.href = '#';
+        }
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
-        App.ajax('api/membres/detail.php?id=' + id).then(function (rep) {
+        App.ajax('api/membres/detail.php?id=' + id, { messageChargement: 'Ouverture de la fiche…' }).then(function (rep) {
             conteneur.innerHTML = rep.success
                 ? rendre(rep.data)
                 : '<div class="alert alert-danger">' + App.esc(rep.message) + '</div>';
-        }).catch(function () { /* géré par App.ajax */ });
+            if (btnPrint && rep.success) {
+                btnPrint.href = App.baseUrl + '/membres/imprimer/' + encodeURIComponent(id);
+                btnPrint.classList.remove('disabled');
+                btnPrint.removeAttribute('aria-disabled');
+            }
+        }).catch(function () {
+            conteneur.innerHTML = '<div class="alert alert-danger">Impossible de charger la fiche.</div>';
+        });
     };
 })(window, document);

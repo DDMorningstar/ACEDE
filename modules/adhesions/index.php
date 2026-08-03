@@ -23,7 +23,7 @@ require TEMPLATES_PATH . '/header.php';
         <h1 class="titre-page">Dossiers d'adhésion</h1>
         <p class="sous-titre-page mb-0">Suivi des dossiers enregistrés et de leur progression</p>
     </div>
-    <a class="btn btn-primary btn-sm" href="<?= e(BASE_URL) ?>/modules/adhesions/formulaire.php">
+    <a class="btn btn-primary btn-sm" href="<?= e(route('adhesions.formulaire')) ?>">
         <i class="bi bi-person-plus me-1"></i>Nouvelle adhésion
     </a>
 </div>
@@ -116,7 +116,7 @@ ob_start();
                     var actions = '<div class="btn-group btn-group-sm">';
                     if (statutsSoumissibles.indexOf(a.statut_code) !== -1) {
                         actions += '<a class="btn btn-outline-primary" title="Modifier la saisie" '
-                            + 'href="' + App.baseUrl + '/modules/adhesions/formulaire.php?membre_id=' + a.membre_id + '">'
+                            + 'href="' + App.baseUrl + '/adhesions/formulaire/' + a.membre_id + '">'
                             + '<i class="bi bi-pencil"></i></a>'
                             + '<button type="button" class="btn btn-outline-success js-soumettre" title="Soumettre pour vérification" '
                             + 'data-id="' + a.id + '" data-numero="' + App.esc(a.numero_dossier) + '">'
@@ -159,7 +159,7 @@ ob_start();
             });
             document.querySelectorAll('.js-voir').forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    window.location.href = App.baseUrl + '/modules/membres/index.php?q='
+                    window.location.href = App.baseUrl + '/membres?q='
                         + encodeURIComponent(btn.dataset.nom || '');
                 });
             });

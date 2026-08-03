@@ -49,6 +49,7 @@ $utilisateurConnecte = Auth::utilisateur();
     </script>
 </head>
 <body>
+<?php require TEMPLATES_PATH . '/loader.php'; ?>
 <div class="app-wrapper">
 
     <?php require TEMPLATES_PATH . '/sidebar.php'; ?>

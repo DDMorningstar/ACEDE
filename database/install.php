@@ -19,6 +19,12 @@ require_once dirname(__DIR__) . '/config/config.php';
 $estCli = (PHP_SAPI === 'cli');
 $nl = $estCli ? PHP_EOL : '<br>';
 
+// Sécurité : installation web interdite en production
+if (!$estCli && APP_ENV === 'prod' && env('FORCE_INSTALL', '0') !== '1') {
+    http_response_code(403);
+    exit('Installation désactivée en production. Utilisez le CLI ou FORCE_INSTALL=1 temporairement.');
+}
+
 /** Affiche un message d'étape. */
 function ligne(string $message): void
 {
@@ -165,7 +171,7 @@ try {
     ligne('INSTALLATION TERMINÉE — ' . count($tables) . ' tables créées.');
     ligne('Comptes de démonstration (mot de passe : Acede@2026!) :');
     ligne('  president / sg / admin.tshopo / ops.tshopo / admin.kinshasa / ops.kinshasa');
-    ligne('Accès : ' . BASE_URL . '/login.php');
+    ligne('Accès : ' . BASE_URL . '/connexion');
 } catch (Throwable $e) {
     ligne('');
     ligne('ERREUR : ' . $e->getMessage());

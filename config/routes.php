@@ -1,0 +1,36 @@
+<?php
+/**
+ * ACEDE — Carte des routes « propres » (URLs professionnelles)
+ *
+ * Utilisé par route() / url(). Les règles Apache (.htaccess) doivent
+ * rester synchronisées avec cette liste.
+ *
+ * Placeholders : {id}, {membre_id}
+ */
+return [
+    'dashboard'           => '/tableau-de-bord',
+    'login'               => '/connexion',
+    'verifier'            => '/verifier',
+
+    'membres'             => '/membres',
+    'membres.imprimer'    => '/membres/imprimer/{id}',
+
+    'adhesions'           => '/adhesions',
+    'adhesions.formulaire'=> '/adhesions/formulaire',
+    'adhesions.modifier'  => '/adhesions/formulaire/{membre_id}',
+
+    'validation'          => '/validation',
+
+    'cartes'              => '/cartes',
+    'cartes.imprimer'     => '/cartes/imprimer/{id}',
+
+    'structures'          => '/structures',
+    'territoire'          => '/territoire',
+    'utilisateurs'        => '/utilisateurs',
+    'rapports'            => '/rapports',
+    'audit'               => '/audit',
+    'parametres'          => '/parametres',
+    'profil'              => '/profil',
+
+    'design.calibrage'    => '/design/calibrage',
+];
