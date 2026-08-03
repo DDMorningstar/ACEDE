@@ -7,16 +7,19 @@
  *   verifier           soumis|corrige                    -> en_verification
  *   retourner          soumis|corrige|en_verification    -> retourne_correction (motif requis)
  *   valider_provincial soumis|corrige|en_verification    -> valide_provincial (+ n° provincial)
- *   transmettre        valide_provincial                 -> attente_validation_nationale
- *   valider_national   valide_provincial|attente_...     -> valide_national (+ n° national, membre actif)
+ *   valider_national   soumis|corrige|en_verification|valide_provincial|attente_...
+ *                                                    -> valide_national (+ n° national, membre actif, carte)
  *   rejeter            tout statut non final             -> rejete (motif requis)
  *
+ * Plus de transmission « au national » : dès la soumission, le niveau national
+ * voit le dossier et peut valider ou rejeter directement.
  * Les actions nationales exigent la portée nationale.
  */
 define('ACEDE_API', true);
 require_once dirname(__DIR__, 2) . '/config/config.php';
 require MIDDLEWARE_PATH . '/auth_check.php';
 require_once MIDDLEWARE_PATH . '/permission_check.php';
+require_once HELPERS_PATH . '/carte_membre.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     Response::error('Méthode non autorisée', 405);
@@ -32,8 +35,8 @@ $transitions = [
     'verifier'           => ['depuis' => ['soumis', 'corrige'], 'vers' => 'en_verification'],
     'retourner'          => ['depuis' => ['soumis', 'corrige', 'en_verification'], 'vers' => 'retourne_correction'],
     'valider_provincial' => ['depuis' => ['soumis', 'corrige', 'en_verification'], 'vers' => 'valide_provincial'],
-    'transmettre'        => ['depuis' => ['valide_provincial'], 'vers' => 'attente_validation_nationale'],
-    'valider_national'   => ['depuis' => ['valide_provincial', 'attente_validation_nationale'], 'vers' => 'valide_national'],
+    'valider_national'   => ['depuis' => ['soumis', 'corrige', 'en_verification', 'valide_provincial',
+                                          'attente_validation_nationale'], 'vers' => 'valide_national'],
     'rejeter'            => ['depuis' => ['soumis', 'corrige', 'en_verification', 'retourne_correction',
                                           'valide_provincial', 'attente_validation_nationale'], 'vers' => 'rejete'],
 ];
@@ -141,6 +144,8 @@ try {
             $stmt = $pdo->prepare('UPDATE membres SET statut = \'actif\' WHERE id = :id');
             $stmt->execute([':id' => $membreId]);
         }
+        // Carte disponible immédiatement (ZIP) — plus de génération manuelle
+        assurer_carte_membre($pdo, $membreId);
     }
 
     // Historique
@@ -163,7 +168,6 @@ try {
         'verifier'           => ['info', 'est en cours de vérification'],
         'retourner'          => ['avertissement', 'vous a été retourné pour correction'],
         'valider_provincial' => ['succes', 'a été validé au niveau provincial'],
-        'transmettre'        => ['info', 'a été transmis au niveau national'],
         'valider_national'   => ['succes', 'a été validé définitivement au niveau national'],
         'rejeter'            => ['erreur', 'a été rejeté'],
     ];

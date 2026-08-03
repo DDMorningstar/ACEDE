@@ -1,6 +1,16 @@
 # ACEDE — Protection générale
 Options -Indexes
 
+# Limites d'upload (logo / photos) — WAMP / Apache + mod_php
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 12M
+</IfModule>
+
 # Interdire l'accès aux fichiers sensibles
 <FilesMatch "^\.env|\.env\.example|\.gitignore$">
     Require all denied

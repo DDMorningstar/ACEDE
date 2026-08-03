@@ -1,0 +1,12 @@
+{
+    "name": "acede/membres",
+    "description": "ACEDE gestion des membres",
+    "type": "project",
+    "authors": [
+        {
+            "name": "Dann Mulenga",
+            "email": "dannmulenga0414@gmail.com"
+        }
+    ],
+    "require": {}
+}

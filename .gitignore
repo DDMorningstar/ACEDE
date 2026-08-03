@@ -23,3 +23,10 @@ Desktop.ini
 *.tmp
 cookies.txt
 acede_*.txt
+
+# Dépendances Composer (si utilisées)
+/vendor/
+
+# Cache généré phpqrcode
+/lib/phpqrcode/cache/
+/lib/phpqrcode/temp/

@@ -1,7 +1,7 @@
 /**
  * ACEDE — Fiche membre partagée (modal)
  * Fournit App.ouvrirFicheMembre(id) : charge api/membres/detail.php et
- * affiche la fiche complète dans un modal Bootstrap créé à la volée.
+ * affiche la fiche (champs actifs du formulaire d'adhésion) dans un modal.
  * Utilisé par les modules Membres, Validation et Cartes.
  */
 (function (window, document) {
@@ -15,6 +15,20 @@
         decede: ['Décédé', '#343a40'], archive: ['Archivé', '#495057']
     };
     App.libellesStatutMembre = LIBELLES_STATUT;
+
+    var LIBELLES_ETAT_CIVIL = {
+        celibataire: 'Célibataire', marie: 'Marié(e)',
+        veuf: 'Veuf(ve)', divorce: 'Divorcé(e)'
+    };
+
+    var LIBELLES_NIVEAU = {
+        certificat_etudes_primaires: 'Certificat d\'études primaire',
+        d4: 'D4',
+        diplome_etat: 'Diplôme d\'État',
+        graduat: 'Graduat', licence: 'Licence', master: 'Master',
+        doctorat: 'Doctorat', autre: 'Autre',
+        primaire: 'Primaire', secondaire: 'Secondaire'
+    };
 
     function assurerModal() {
         var existant = document.getElementById('modalFicheMembre');
@@ -36,24 +50,35 @@
             + '<div class="fw-semibold">' + (valeur ? App.esc(valeur) : '—') + '</div></div>';
     }
 
+    function formaterDate(valeur) {
+        if (!valeur) { return ''; }
+        var m = String(valeur).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? (m[3] + '/' + m[2] + '/' + m[1]) : valeur;
+    }
+
     function rendre(d) {
         var m = d.membre;
         var s = LIBELLES_STATUT[m.statut] || [m.statut, '#6c757d'];
 
-        var html = '<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">'
+        var photoHtml = m.photo
+            ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt="Photo"'
+                + ' class="rounded border" style="width:88px;height:104px;object-fit:cover;">'
+            : '<div class="rounded border d-flex align-items-center justify-content-center text-muted"'
+                + ' style="width:88px;height:104px;background:var(--surface-fond,#f4f6fb);">'
+                + '<i class="bi bi-person" style="font-size:2rem;"></i></div>';
+
+        var html = '<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">'
+            + '<div class="d-flex gap-3 align-items-start">' + photoHtml
             + '<div><div class="h5 mb-0">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' ')) + '</div>'
-            + '<div class="text-muted small">' + App.esc(m.numero_national || m.numero_provincial || 'Sans numéro') + '</div></div>'
+            + '<div class="text-muted small">' + App.esc(m.numero_national || m.numero_provincial || 'Sans numéro') + '</div></div></div>'
             + App.badge(s[0], s[1]) + '</div>';
 
         html += '<h6 class="border-bottom pb-1 mt-3">Identité</h6><div class="row">'
             + ligne('Sexe', m.sexe === 'M' ? 'Masculin' : 'Féminin')
-            + ligne('Date de naissance', m.date_naissance)
+            + ligne('Date de naissance', formaterDate(m.date_naissance))
             + ligne('Lieu de naissance', m.lieu_naissance)
-            + ligne('État civil', m.etat_civil)
-            + ligne('Nombre d\'enfants', m.nombre_enfants)
+            + ligne('État civil', LIBELLES_ETAT_CIVIL[m.etat_civil] || m.etat_civil)
             + ligne('Nationalité', m.nationalite)
-            + ligne('Groupe sanguin', m.groupe_sanguin)
-            + ligne('Signe particulier', m.signe_particulier)
             + ligne('Province', m.province_nom)
             + '</div>';
 
@@ -86,20 +111,14 @@
         if (d.profession || d.etudes) {
             html += '<h6 class="border-bottom pb-1 mt-3">Profession et études</h6><div class="row">';
             if (d.profession) {
-                html += ligne('Profession', d.profession.profession) + ligne('Employeur', d.profession.employeur);
+                html += ligne('Profession', d.profession.profession)
+                    + ligne('Secteur d\'activité', d.profession.secteur_activite);
             }
             if (d.etudes) {
-                html += ligne('Niveau d\'études', d.etudes.niveau)
-                    + ligne('Filière / diplôme', d.etudes.filiere || d.etudes.diplome);
+                html += ligne('Niveau d\'études', LIBELLES_NIVEAU[d.etudes.niveau] || d.etudes.niveau)
+                    + ligne('Filière', d.etudes.filiere);
             }
             html += '</div>';
-        }
-
-        if (d.parrain) {
-            html += '<h6 class="border-bottom pb-1 mt-3">Parrain</h6><div class="row">'
-                + ligne('Nom', d.parrain.parrain_membre_nom || d.parrain.nom_parrain)
-                + ligne('Téléphone', d.parrain.telephone_parrain)
-                + ligne('Lien', d.parrain.lien) + '</div>';
         }
 
         if (d.adhesion) {

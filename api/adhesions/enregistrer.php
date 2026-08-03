@@ -20,7 +20,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 Csrf::validerRequete();
 requirePermission('membres.creer');
 
+// Accepte JSON (fetch classique) ou multipart (upload de photo)
 $d = lire_json_requete();
+if (empty($d) && !empty($_POST)) {
+    $d = $_POST;
+    if (isset($d['adresse']) && is_string($d['adresse'])) {
+        $decoded = json_decode($d['adresse'], true);
+        if (is_array($decoded)) {
+            $d['adresse'] = $decoded;
+        }
+    }
+}
 $membreId = (int) ($d['membre_id'] ?? 0);
 $action = ($d['action'] ?? 'brouillon') === 'soumettre' ? 'soumettre' : 'brouillon';
 
@@ -75,7 +85,9 @@ try {
         ':date_naissance'   => $dateNaissance !== '' ? date('Y-m-d', strtotime($dateNaissance)) : null,
         ':lieu_naissance'   => mb_substr(nettoyer((string) ($d['lieu_naissance'] ?? '')), 0, 150) ?: null,
         ':etat_civil'       => $etatCivil,
-        ':nombre_enfants'   => max(0, min(50, (int) ($d['nombre_enfants'] ?? 0))),
+        ':nombre_enfants'   => ($d['nombre_enfants'] ?? '') === '' || $d['nombre_enfants'] === null
+            ? null
+            : max(0, min(50, (int) $d['nombre_enfants'])),
         ':nationalite'      => mb_substr(nettoyer((string) ($d['nationalite'] ?? 'Congolaise')), 0, 80) ?: 'Congolaise',
         ':pays_id'          => (int) ($d['pays_id'] ?? 1) ?: 1,
         ':groupe_sanguin'   => $groupeSanguin,
@@ -251,7 +263,12 @@ try {
     }
 
     // Études
-    $niveauxEtudes = ['primaire', 'secondaire', 'graduat', 'licence', 'master', 'doctorat', 'autre'];
+    $niveauxEtudes = [
+        'certificat_etudes_primaires', 'd4', 'diplome_etat',
+        'graduat', 'licence', 'master', 'doctorat', 'autre',
+        // Valeurs héritées (anciens dossiers)
+        'primaire', 'secondaire',
+    ];
     if (!empty($d['niveau_etudes']) && in_array($d['niveau_etudes'], $niveauxEtudes, true)) {
         $stmt = $pdo->prepare(
             'INSERT INTO membre_etudes (membre_id, niveau, etablissement, filiere, diplome, created_by)
@@ -391,6 +408,45 @@ try {
 
     $pdo->commit();
 
+    // ------------------------------------------------------------------
+    // Photo de profil (facultative) — après commit pour éviter les orphelins
+    // ------------------------------------------------------------------
+    $photoErreur = null;
+    $fichierPhoto = $_FILES['photo'] ?? null;
+    if ($fichierPhoto && ($fichierPhoto['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if (($fichierPhoto['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            $photoErreur = 'Envoi de la photo interrompu.';
+        } elseif ($fichierPhoto['size'] > 2 * 1024 * 1024) {
+            $photoErreur = 'La photo dépasse 2 Mo.';
+        } else {
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($fichierPhoto['tmp_name']);
+            $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+            if (!isset($extensions[$mime]) || getimagesize($fichierPhoto['tmp_name']) === false) {
+                $photoErreur = 'Format de photo non supporté (JPEG, PNG ou WebP).';
+            } else {
+                $dossier = UPLOADS_PATH . '/membres';
+                if (!is_dir($dossier)) {
+                    mkdir($dossier, 0755, true);
+                }
+                $nomFichier = 'membre_' . $membreId . '_' . date('YmdHis') . '.' . $extensions[$mime];
+                $cheminRelatif = 'uploads/membres/' . $nomFichier;
+                if (!move_uploaded_file($fichierPhoto['tmp_name'], $dossier . '/' . $nomFichier)) {
+                    $photoErreur = 'Impossible d\'enregistrer la photo sur le serveur.';
+                } else {
+                    $stmt = $pdo->prepare('SELECT photo FROM membres WHERE id = :id');
+                    $stmt->execute([':id' => $membreId]);
+                    $ancienne = (string) $stmt->fetchColumn();
+                    if ($ancienne !== '' && preg_match('#^uploads/membres/membre_\d+_[\w.]+$#', $ancienne)
+                        && is_file(ROOT_PATH . '/' . $ancienne)) {
+                        @unlink(ROOT_PATH . '/' . $ancienne);
+                    }
+                    $stmt = $pdo->prepare('UPDATE membres SET photo = :photo WHERE id = :id');
+                    $stmt->execute([':photo' => $cheminRelatif, ':id' => $membreId]);
+                }
+            }
+        }
+    }
+
     // Notifier les administrateurs provinciaux en cas de soumission
     if ($action === 'soumettre') {
         $stmt = $pdo->prepare(
@@ -417,12 +473,16 @@ try {
     if ($doublons) {
         $message .= ' Attention : ' . count($doublons) . ' doublon(s) potentiel(s) détecté(s).';
     }
+    if ($photoErreur) {
+        $message .= ' Photo non enregistrée : ' . $photoErreur;
+    }
 
     Response::success($message, [
         'membre_id' => $membreId,
         'adhesion_id' => $adhesionId,
         'numero_dossier' => $numeroDossier,
         'doublons' => $doublons,
+        'photo_erreur' => $photoErreur,
     ]);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {

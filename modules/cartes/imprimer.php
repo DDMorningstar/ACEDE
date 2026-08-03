@@ -1,14 +1,15 @@
 <?php
 /**
- * ACEDE — Aperçu et impression d'une carte de membre (format CR80)
+ * ACEDE — Aperçu, impression et téléchargement ZIP d'une carte de membre
  * GET /modules/cartes/imprimer.php?id=N
  *
- * Page autonome (hors layout) optimisée pour l'impression recto/verso.
- * Le QR Code pointe vers la page publique de vérification (verifier.php).
+ * Même modèle que design/design.php :
+ * génération PNG recto/verso (GD) + archive ZIP téléchargeable.
  */
 require_once dirname(__DIR__, 2) . '/config/config.php';
 require MIDDLEWARE_PATH . '/auth_check.php';
 require_once MIDDLEWARE_PATH . '/permission_check.php';
+require_once HELPERS_PATH . '/carte_membre.php';
 
 requirePermission('cartes.imprimer');
 
@@ -20,8 +21,8 @@ if ($carteId <= 0) {
 
 $pdo = Database::getInstance();
 $stmt = $pdo->prepare(
-    'SELECT c.*, m.nom, m.postnom, m.prenom, m.sexe, m.date_naissance, m.numero_national,
-            m.province_id, p.nom AS province_nom
+    'SELECT c.*, m.id AS mid, m.nom, m.postnom, m.prenom, m.numero_national, m.photo, m.province_id,
+            p.nom AS province_nom
      FROM cartes_membres c
      INNER JOIN membres m ON m.id = c.membre_id
      LEFT JOIN provinces p ON p.id = m.province_id
@@ -40,151 +41,149 @@ if ($provinceSession !== null && (int) $carte['province_id'] !== $provinceSessio
     exit('Cette carte n\'appartient pas à votre province.');
 }
 
-$nomParti = (string) param_systeme('nom_parti', 'ACEDE');
+$stmt = $pdo->prepare(
+    'SELECT f.nom FROM affectations_politiques ap
+     INNER JOIN fonctions_politiques f ON f.id = ap.fonction_id
+     WHERE ap.membre_id = :mid AND ap.deleted_at IS NULL
+       AND (ap.date_fin IS NULL OR ap.date_fin >= CURDATE())
+     ORDER BY f.rang ASC, ap.id DESC LIMIT 1'
+);
+$stmt->execute([':mid' => $carte['mid']]);
+$fonction = (string) ($stmt->fetchColumn() ?: 'MEMBRE');
+
+$stmt = $pdo->prepare(
+    'SELECT DATE_FORMAT(COALESCE(a.date_adhesion, DATE(a.valide_national_le)), "%d/%m/%Y")
+     FROM adhesions a WHERE a.membre_id = :mid AND a.deleted_at IS NULL
+     ORDER BY a.id DESC LIMIT 1'
+);
+$stmt->execute([':mid' => $carte['mid']]);
+$dateAdhesion = (string) ($stmt->fetchColumn() ?: format_date_fr($carte['date_emission']));
+
 $sigle = (string) param_systeme('sigle_parti', 'ACEDE');
-$devise = (string) param_systeme('devise_parti', '');
-$couleurPrincipale = (string) param_systeme('couleur_principale', '#0033A0');
-$couleurSecondaire = (string) param_systeme('couleur_secondaire', '#FFD100');
-$urlVerification = BASE_URL . '/verifier.php?jeton=' . urlencode($carte['jeton_qr']);
-$nomComplet = trim($carte['nom'] . ' ' . ($carte['postnom'] ?? '') . ' ' . ($carte['prenom'] ?? ''));
+$numeroCourt = numero_membre_court($carte['numero_national'] ?? null, $sigle);
+$nomComplet = mb_strtoupper(trim(
+    $carte['nom'] . ' ' . ($carte['postnom'] ?? '') . ' ' . ($carte['prenom'] ?? '')
+), 'UTF-8');
+
+$erreurGeneration = null;
+$fichiers = null;
+try {
+    $fichiers = generer_fichiers_carte_membre([
+        'carte_id' => $carteId,
+        'membre_id' => (int) $carte['mid'],
+        'numero_court' => $numeroCourt,
+        'nom_complet' => $nomComplet,
+        'fonction' => mb_strtoupper($fonction, 'UTF-8'),
+        'province' => mb_strtoupper((string) ($carte['province_nom'] ?? '—'), 'UTF-8'),
+        'date_adhesion' => $dateAdhesion,
+        'photo' => $carte['photo'] ?? null,
+        'url_verification' => BASE_URL . '/verifier.php?jeton=' . urlencode($carte['jeton_qr']),
+    ]);
+} catch (Throwable $e) {
+    error_log('[cartes/imprimer] ' . $e->getMessage());
+    $erreurGeneration = $e->getMessage();
+}
+
+$urlZip = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=zip';
+$urlRecto = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=recto';
+$urlVerso = BASE_URL . '/api/cartes/telecharger.php?id=' . $carteId . '&type=verso';
+$cacheBust = $fichiers ? ('?v=' . time()) : '';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impression carte <?= e($carte['numero_carte']) ?> — <?= e(APP_NAME) ?></title>
+    <title>Carte <?= e($carte['numero_carte']) ?> — <?= e(APP_NAME) ?></title>
     <style>
-        :root {
-            --principale: <?= e($couleurPrincipale) ?>;
-            --secondaire: <?= e($couleurSecondaire) ?>;
-        }
+        :root { --bleu: #0033a0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f6; padding: 24px; }
-        .barre-outils { max-width: 760px; margin: 0 auto 20px; display: flex; gap: 10px; justify-content: center; }
-        .barre-outils button, .barre-outils a {
-            border: 0; border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer;
-            text-decoration: none; color: #fff; background: var(--principale);
+        body { font-family: Arial, Helvetica, sans-serif; background: #e8edf5; padding: 24px; color: #16233d; }
+        .barre-outils {
+            max-width: 980px; margin: 0 auto 20px;
+            display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
         }
-        .barre-outils a.secondaire { background: #6c757d; }
-        .planche { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
-
-        /* Format CR80 : 85,6 mm x 54 mm */
-        .carte-cr80 {
-            width: 85.6mm; height: 54mm; border-radius: 3mm; overflow: hidden; position: relative;
-            background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.18); color: #16233d;
+        .barre-outils a, .barre-outils button {
+            border: 0; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 600;
+            cursor: pointer; text-decoration: none; color: #fff; background: var(--bleu);
+            display: inline-flex; align-items: center; gap: 8px;
         }
-        .recto .bandeau {
-            background: var(--principale); color: #fff; padding: 3mm 4mm 2mm; display: flex;
-            align-items: center; gap: 3mm;
+        .barre-outils a.secondaire, .barre-outils button.secondaire { background: #6c757d; }
+        .barre-outils a.zip { background: #146c43; }
+        .info {
+            max-width: 980px; margin: 0 auto 16px; text-align: center; color: #5b6b82; font-size: 14px;
         }
-        .recto .logo {
-            width: 9mm; height: 9mm; border-radius: 50%; background: var(--secondaire);
-            color: var(--principale); font-weight: 800; font-size: 4mm; display: flex;
-            align-items: center; justify-content: center; flex: 0 0 auto;
+        .info strong { color: var(--bleu); }
+        .alerte {
+            max-width: 980px; margin: 0 auto 16px; padding: 12px 16px;
+            background: #fff3cd; border: 1px solid #ffecb5; border-radius: 8px; color: #664d03;
         }
-        .recto .titre-parti { font-size: 2.6mm; font-weight: 700; line-height: 1.25; }
-        .recto .sous-titre { font-size: 2mm; opacity: .85; }
-        .recto .corps { display: flex; padding: 3mm 4mm; gap: 4mm; }
-        .recto .infos { flex: 1; }
-        .recto .libelle { font-size: 1.9mm; text-transform: uppercase; color: #7a8699; letter-spacing: .2mm; }
-        .recto .valeur { font-size: 3mm; font-weight: 700; margin-bottom: 1.6mm; }
-        .recto .valeur.nom { font-size: 3.4mm; color: var(--principale); }
-        .recto .photo {
-            width: 17mm; height: 21mm; border: .4mm solid var(--principale); border-radius: 1.5mm;
-            display: flex; align-items: center; justify-content: center; font-size: 8mm; color: #b9c2d0;
-            background: #f4f6fa;
+        .planche {
+            max-width: 980px; margin: 0 auto;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
         }
-        .recto .pied {
-            position: absolute; bottom: 0; left: 0; right: 0; height: 4mm;
-            background: linear-gradient(90deg, var(--principale) 33%, var(--secondaire) 33%, var(--secondaire) 66%, #ce1126 66%);
+        @media (max-width: 900px) { .planche { grid-template-columns: 1fr; } }
+        .face h3 {
+            font-size: 15px; margin-bottom: 10px; color: var(--bleu); font-weight: 700;
         }
-        .verso { display: flex; flex-direction: column; }
-        .verso .haut { padding: 3mm 4mm; display: flex; gap: 4mm; align-items: center; flex: 1; }
-        .verso .qr { width: 20mm; height: 20mm; flex: 0 0 auto; }
-        .verso .qr img, .verso .qr canvas { width: 20mm !important; height: 20mm !important; }
-        .verso .texte { font-size: 2.2mm; line-height: 1.5; color: #3d4a5e; }
-        .verso .devise {
-            text-align: center; font-size: 2.4mm; font-weight: 700; color: var(--principale);
-            padding: 1.5mm; border-top: .3mm dashed #c6cdd8;
+        .face img {
+            width: 100%; display: block; border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.16); background: #fff;
         }
-        .verso .bande-signature { margin: 0 4mm; height: 6mm; background: #e9edf3; border-radius: 1mm; }
-        .verso .signature-libelle { font-size: 1.8mm; color: #7a8699; margin: .8mm 4mm 1.5mm; }
-
+        .aide {
+            max-width: 980px; margin: 18px auto 0; text-align: center;
+            font-size: 12px; color: #6c757d;
+        }
         @media print {
             body { background: #fff; padding: 0; }
-            .barre-outils { display: none; }
-            .planche { gap: 10mm; }
-            .carte-cr80 { box-shadow: none; border: .2mm solid #ccd3dd; }
+            .barre-outils, .info, .aide, .alerte, .face h3 { display: none !important; }
+            .planche { max-width: none; gap: 8mm; }
+            .face img { box-shadow: none; border-radius: 0; }
         }
     </style>
 </head>
 <body>
     <div class="barre-outils">
-        <button type="button" id="btnImprimer">🖨️ Imprimer la carte</button>
-        <a class="secondaire" href="<?= e(BASE_URL) ?>/modules/cartes/index.php">← Retour aux cartes</a>
+        <button type="button" id="btnImprimer">Imprimer</button>
+        <?php if ($fichiers): ?>
+            <a class="zip" href="<?= e($urlZip) ?>">Télécharger le dossier ZIP</a>
+            <a class="secondaire" href="<?= e($urlRecto) ?>">Recto PNG</a>
+            <a class="secondaire" href="<?= e($urlVerso) ?>">Verso PNG</a>
+        <?php endif; ?>
+        <a class="secondaire" href="<?= e(BASE_URL) ?>/modules/cartes/index.php">Retour</a>
     </div>
 
-    <div class="planche">
-        <!-- RECTO -->
-        <div class="carte-cr80 recto">
-            <div class="bandeau">
-                <div class="logo"><?= e(mb_substr($sigle, 0, 2)) ?></div>
-                <div>
-                    <div class="titre-parti"><?= e($nomParti) ?></div>
-                    <div class="sous-titre">Carte de membre — République démocratique du Congo</div>
-                </div>
-            </div>
-            <div class="corps">
-                <div class="infos">
-                    <div class="libelle">Nom complet</div>
-                    <div class="valeur nom"><?= e($nomComplet) ?></div>
-                    <div class="libelle">N° national</div>
-                    <div class="valeur"><?= e($carte['numero_national'] ?? '—') ?></div>
-                    <div style="display:flex; gap:5mm;">
-                        <div>
-                            <div class="libelle">Sexe</div>
-                            <div class="valeur"><?= $carte['sexe'] === 'M' ? 'M' : 'F' ?></div>
-                        </div>
-                        <div>
-                            <div class="libelle">Province</div>
-                            <div class="valeur"><?= e($carte['province_nom'] ?? '—') ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="photo">👤</div>
-            </div>
-            <div class="pied"></div>
-        </div>
-
-        <!-- VERSO -->
-        <div class="carte-cr80 verso">
-            <div class="haut">
-                <div class="qr" id="qrcode"></div>
-                <div class="texte">
-                    <strong>Carte n° <?= e($carte['numero_carte']) ?></strong><br>
-                    Émise le : <?= e(format_date_fr($carte['date_emission'])) ?><br>
-                    Expire le : <?= e(format_date_fr($carte['date_expiration'])) ?><br>
-                    Scannez le QR Code pour vérifier l'authenticité de cette carte.
-                </div>
-            </div>
-            <div class="bande-signature"></div>
-            <div class="signature-libelle">Signature du titulaire</div>
-            <div class="devise"><?= e($devise ?: $sigle) ?></div>
-        </div>
+    <div class="info">
+        Membre : <strong><?= e($nomComplet) ?></strong>
+        &nbsp;|&nbsp; N° carte : <strong><?= e($numeroCourt) ?></strong>
+        <?php if (!empty($carte['numero_national']) && $carte['numero_national'] !== $numeroCourt): ?>
+            <span style="opacity:.75;">(ref. <?= e($carte['numero_national']) ?>)</span>
+        <?php endif; ?>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <?php if ($erreurGeneration): ?>
+        <div class="alerte">Génération impossible : <?= e($erreurGeneration) ?></div>
+    <?php elseif ($fichiers): ?>
+        <div class="planche">
+            <div class="face">
+                <h3>Recto</h3>
+                <img src="<?= e(BASE_URL . '/' . $fichiers['recto'] . $cacheBust) ?>" alt="Recto de la carte">
+            </div>
+            <div class="face">
+                <h3>Verso</h3>
+                <img src="<?= e(BASE_URL . '/' . $fichiers['verso'] . $cacheBust) ?>" alt="Verso de la carte">
+            </div>
+        </div>
+        <div class="aide">
+            Le ZIP contient&nbsp;:
+            <code><?= e(basename(dirname($fichiers['zip']))) ?>/<?= e($fichiers['file_base']) ?>_recto.png</code>
+            &amp;
+            <code><?= e($fichiers['file_base']) ?>_verso.png</code>
+        </div>
+    <?php endif; ?>
+
     <script>
-        new QRCode(document.getElementById('qrcode'), {
-            text: <?= json_encode($urlVerification) ?>,
-            width: 160,
-            height: 160,
-            correctLevel: QRCode.CorrectLevel.M
-        });
-
         document.getElementById('btnImprimer').addEventListener('click', function () {
-            // Marquer la carte comme imprimée puis lancer l'impression
             fetch(<?= json_encode(BASE_URL . '/api/cartes/action.php') ?>, {
                 method: 'POST',
                 headers: {

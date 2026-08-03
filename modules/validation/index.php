@@ -1,8 +1,8 @@
 <?php
 /**
  * ACEDE — Module Validation : traitement des dossiers d'adhésion
- * (vérification, retour pour correction, validation provinciale et nationale,
- * transmission au national, rejet)
+ * (vérification, retour pour correction, validation provinciale et nationale, rejet).
+ * Dès la soumission, le niveau national voit le dossier (plus de transmission).
  */
 require_once dirname(__DIR__, 2) . '/config/config.php';
 require MIDDLEWARE_PATH . '/auth_check.php';
@@ -22,7 +22,7 @@ require TEMPLATES_PATH . '/header.php';
         <h1 class="titre-page">Validation des dossiers</h1>
         <p class="sous-titre-page mb-0">
             <?= $estNational
-                ? 'Validation nationale et suivi de l\'ensemble des dossiers'
+                ? 'Les dossiers soumis sont visibles immédiatement — validez ou rejetez sans étape de transmission'
                 : 'Vérification et validation provinciale des dossiers soumis' ?>
         </p>
     </div>
@@ -32,9 +32,6 @@ require TEMPLATES_PATH . '/header.php';
 <ul class="nav nav-pills mb-3 flex-wrap gap-1" id="ongletsValidation">
     <li class="nav-item"><button class="nav-link active" data-groupe="a_traiter" type="button">À traiter</button></li>
     <li class="nav-item"><button class="nav-link" data-groupe="en_verification" type="button">En vérification</button></li>
-    <?php if ($estNational): ?>
-        <li class="nav-item"><button class="nav-link" data-groupe="national" type="button">Attente nationale</button></li>
-    <?php endif; ?>
     <li class="nav-item"><button class="nav-link" data-groupe="retournes" type="button">Retournés</button></li>
     <li class="nav-item"><button class="nav-link" data-groupe="rejetes" type="button">Rejetés</button></li>
     <li class="nav-item"><button class="nav-link" data-groupe="valides" type="button">Validés</button></li>
@@ -96,12 +93,13 @@ ob_start();
 
     // Groupes d'onglets -> statuts (le filtrage par statut se fait requête par requête)
     var groupes = {
-        a_traiter: ['soumis', 'corrige'],
+        a_traiter: estNational
+            ? ['soumis', 'corrige', 'en_verification', 'valide_provincial', 'attente_validation_nationale']
+            : ['soumis', 'corrige'],
         en_verification: ['en_verification'],
-        national: ['valide_provincial', 'attente_validation_nationale'],
         retournes: ['retourne_correction'],
         rejetes: ['rejete'],
-        valides: ['valide_provincial', 'attente_validation_nationale', 'valide_national'],
+        valides: estNational ? ['valide_national'] : ['valide_provincial', 'valide_national'],
         tous: []
     };
 
@@ -151,17 +149,22 @@ ob_start();
 
         if (code === 'soumis' || code === 'corrige') {
             b += bouton('verifier', 'btn-outline-info', 'bi-search', 'Passer en vérification');
-            b += bouton('valider_provincial', 'btn-outline-success', 'bi-check-lg', 'Valider (provincial)');
+            if (!estNational) {
+                b += bouton('valider_provincial', 'btn-outline-success', 'bi-check-lg', 'Valider (provincial)');
+            }
             b += bouton('retourner', 'btn-outline-warning', 'bi-arrow-counterclockwise', 'Retourner pour correction');
-        } else if (code === 'en_verification') {
-            b += bouton('valider_provincial', 'btn-outline-success', 'bi-check-lg', 'Valider (provincial)');
-            b += bouton('retourner', 'btn-outline-warning', 'bi-arrow-counterclockwise', 'Retourner pour correction');
-        } else if (code === 'valide_provincial') {
-            b += bouton('transmettre', 'btn-outline-primary', 'bi-send', 'Transmettre au national');
             if (estNational) {
                 b += bouton('valider_national', 'btn-success', 'bi-award', 'Valider (national)');
             }
-        } else if (code === 'attente_validation_nationale' && estNational) {
+        } else if (code === 'en_verification') {
+            if (!estNational) {
+                b += bouton('valider_provincial', 'btn-outline-success', 'bi-check-lg', 'Valider (provincial)');
+            }
+            b += bouton('retourner', 'btn-outline-warning', 'bi-arrow-counterclockwise', 'Retourner pour correction');
+            if (estNational) {
+                b += bouton('valider_national', 'btn-success', 'bi-award', 'Valider (national)');
+            }
+        } else if ((code === 'valide_provincial' || code === 'attente_validation_nationale') && estNational) {
             b += bouton('valider_national', 'btn-success', 'bi-award', 'Valider (national)');
         }
         if (peutRejeter && ['soumis', 'corrige', 'en_verification', 'retourne_correction',
@@ -204,9 +207,8 @@ ob_start();
         var configs = {
             verifier:           { titre: 'Passer le dossier ' + numero + ' en vérification ?', motif: false, danger: false },
             valider_provincial: { titre: 'Valider le dossier ' + numero + ' au niveau provincial ?', motif: false, danger: false },
-            transmettre:        { titre: 'Transmettre le dossier ' + numero + ' au niveau national ?', motif: false, danger: false },
             valider_national:   { titre: 'Valider définitivement le dossier ' + numero + ' ?', motif: false, danger: false,
-                                  texte: 'Un numéro national sera attribué et le membre deviendra actif.' },
+                                  texte: 'Un numéro national sera attribué, le membre deviendra actif et sa carte sera disponible au téléchargement.' },
             retourner:          { titre: 'Retourner le dossier ' + numero + ' pour correction', motif: true, danger: false },
             rejeter:            { titre: 'Rejeter le dossier ' + numero, motif: true, danger: true }
         };

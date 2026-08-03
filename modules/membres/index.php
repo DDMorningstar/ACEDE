@@ -199,9 +199,17 @@ ob_start();
                     }
                     actions += '</ul></div>';
 
+                    var photo = m.photo
+                        ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt=""'
+                            + ' class="rounded border me-2" style="width:36px;height:42px;object-fit:cover;">'
+                        : '<span class="d-inline-flex align-items-center justify-content-center rounded border text-muted me-2"'
+                            + ' style="width:36px;height:42px;"><i class="bi bi-person"></i></span>';
+
                     return '<tr>'
                         + '<td>' + numeros + '</td>'
-                        + '<td class="fw-semibold">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' ')) + '</td>'
+                        + '<td><div class="d-flex align-items-center">' + photo
+                        + '<span class="fw-semibold">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' '))
+                        + '</span></div></td>'
                         + '<td>' + (m.sexe === 'M' ? 'H' : 'F') + '</td>'
                         + '<td>' + App.esc(m.telephone || '—') + '</td>'
                         + '<td>' + App.esc(m.province || '—') + '</td>'

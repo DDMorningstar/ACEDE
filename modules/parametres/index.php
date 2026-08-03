@@ -67,12 +67,13 @@ ob_start();
                 : '<span class="text-muted small me-2">Aucun logo</span>';
             var controle = peutModifier
                 ? '<input type="file" class="form-control form-control-sm" id="champLogoFichier" style="max-width:260px;"'
-                    + ' accept="image/png,image/jpeg,image/webp">'
+                    + ' accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif">'
                     + '<button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="btnUploadLogo">'
                     + '<i class="bi bi-upload me-1"></i>Envoyer</button>'
                 : '';
             return '<div class="d-flex align-items-center flex-wrap gap-2" id="blocLogo">' + apercu + controle + '</div>'
-                + '<div class="text-muted mt-1" style="font-size:.75rem;">PNG, JPEG ou WebP, 2 Mo max. '
+                + '<div class="text-muted mt-1" style="font-size:.75rem;">PNG, JPEG, WebP ou GIF, 8 Mo max. '
+                + 'Les images trop grandes sont automatiquement redimensionnées. '
                 + 'Utilisé comme logo, favicon et image de partage (Open Graph).</div>';
         }
         if (p.type === 'couleur') {
@@ -135,19 +136,42 @@ ob_start();
                             App.toast('warning', 'Choisissez d\'abord un fichier image.');
                             return;
                         }
+                        var fichier = champ.files[0];
+                        var typesOk = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+                        if (fichier.type && typesOk.indexOf(fichier.type) === -1) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Format non supporté',
+                                text: 'Utilisez une image PNG, JPEG, WebP ou GIF (pas de SVG ni PDF).'
+                            });
+                            return;
+                        }
+                        if (fichier.size > 8 * 1024 * 1024) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Fichier trop volumineux',
+                                text: 'Maximum 8 Mo. Compressez le logo ou exportez-le en PNG/JPEG plus léger.'
+                            });
+                            return;
+                        }
                         btnLogo.disabled = true;
                         var fd = new FormData();
-                        fd.append('logo', champ.files[0]);
+                        fd.append('logo', fichier);
                         App.ajax('api/parametres/upload_logo.php', { method: 'POST', data: fd }).then(function (rep) {
                             btnLogo.disabled = false;
                             if (!rep.success) {
                                 var details = rep.errors ? Object.values(rep.errors).join('\n') : '';
-                                Swal.fire({ icon: 'error', title: rep.message, text: details });
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: rep.message || 'Échec de l\'envoi',
+                                    text: details || 'Réessayez avec une image plus légère (PNG/JPEG).'
+                                });
                                 return;
                             }
                             App.toast('success', rep.message);
-                            // Recharge pour appliquer immédiatement favicon et aperçu
                             setTimeout(function () { window.location.reload(); }, 900);
+                        }).catch(function () {
+                            btnLogo.disabled = false;
                         });
                     });
                 }

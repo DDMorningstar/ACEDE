@@ -69,7 +69,7 @@ try {
 
     // --- Page de données ---
     $sql = "SELECT m.id, m.numero_national, m.numero_provincial,
-                   m.nom, m.postnom, m.prenom, m.sexe, m.date_naissance, m.statut,
+                   m.nom, m.postnom, m.prenom, m.sexe, m.date_naissance, m.statut, m.photo,
                    p.nom AS province,
                    (SELECT mc.valeur FROM membre_contacts mc
                     WHERE mc.membre_id = m.id AND mc.type = 'telephone' AND mc.deleted_at IS NULL

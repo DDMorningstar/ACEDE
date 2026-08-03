@@ -32,12 +32,31 @@ require TEMPLATES_PATH . '/header.php';
     </a>
 </div>
 
-<form id="formAdhesion" autocomplete="off">
-    <div class="row g-3">
-        <!-- ============ Identité ============ -->
-        <div class="col-12">
-            <div class="carte p-3">
-                <h2 class="h6 fw-semibold mb-3"><i class="bi bi-person-badge me-2"></i>Identité</h2>
+<form id="formAdhesion" class="formulaire-adhesion" autocomplete="off">
+
+    <!-- 1. Identité -->
+    <section class="carte p-3 p-md-4 mb-3">
+        <div class="formulaire-section-titre">
+            <span class="formulaire-etape">1</span>
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Identité</h2>
+                <p class="text-muted small mb-0">Informations personnelles du membre</p>
+            </div>
+        </div>
+        <div class="row g-3 align-items-start">
+            <div class="col-12 col-sm-auto">
+                <label class="form-label">Photo <span class="text-muted small">(facultatif)</span></label>
+                <label class="photo-upload" for="champPhoto" title="Choisir une photo">
+                    <div id="apercuPhoto" class="photo-upload-apercu">
+                        <i class="bi bi-camera text-muted"></i>
+                        <span class="photo-upload-aide">Ajouter</span>
+                    </div>
+                </label>
+                <input type="file" class="d-none" id="champPhoto" name="photo"
+                       accept="image/jpeg,image/png,image/webp">
+                <div class="text-muted mt-1" style="font-size:.7rem;max-width:120px;">JPEG, PNG, WebP · 2 Mo</div>
+            </div>
+            <div class="col">
                 <div class="row g-3">
                     <div class="col-12 col-md-4">
                         <label class="form-label">Nom <span class="text-danger">*</span></label>
@@ -51,7 +70,7 @@ require TEMPLATES_PATH . '/header.php';
                         <label class="form-label">Prénom</label>
                         <input type="text" class="form-control" name="prenom" maxlength="80">
                     </div>
-                    <div class="col-6 col-md-2">
+                    <div class="col-6 col-md-3">
                         <label class="form-label">Sexe <span class="text-danger">*</span></label>
                         <select class="form-select" name="sexe" required>
                             <option value="">—</option>
@@ -63,11 +82,11 @@ require TEMPLATES_PATH . '/header.php';
                         <label class="form-label">Date de naissance</label>
                         <input type="text" class="form-control" name="date_naissance" id="champDateNaissance" placeholder="AAAA-MM-JJ">
                     </div>
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-3">
                         <label class="form-label">Lieu de naissance</label>
                         <input type="text" class="form-control" name="lieu_naissance" maxlength="150">
                     </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-md-3">
                         <label class="form-label">État civil</label>
                         <select class="form-select" name="etat_civil">
                             <option value="">—</option>
@@ -77,11 +96,7 @@ require TEMPLATES_PATH . '/header.php';
                             <option value="divorce">Divorcé(e)</option>
                         </select>
                     </div>
-                    <div class="col-6 col-md-2">
-                        <label class="form-label">Nb enfants</label>
-                        <input type="number" class="form-control" name="nombre_enfants" min="0" max="50" value="0">
-                    </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-md-4">
                         <label class="form-label">Pays de nationalité</label>
                         <select class="form-select" name="pays_id">
                             <?php foreach ($paysListe as $pays): ?>
@@ -89,22 +104,9 @@ require TEMPLATES_PATH . '/header.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-md-4">
                         <label class="form-label">Nationalité</label>
                         <input type="text" class="form-control" name="nationalite" maxlength="80" value="Congolaise">
-                    </div>
-                    <div class="col-6 col-md-2">
-                        <label class="form-label">Groupe sanguin</label>
-                        <select class="form-select" name="groupe_sanguin">
-                            <option value="">—</option>
-                            <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $gs): ?>
-                                <option value="<?= e($gs) ?>"><?= e($gs) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Signe particulier</label>
-                        <input type="text" class="form-control" name="signe_particulier" maxlength="255">
                     </div>
                     <div class="col-12 col-md-4">
                         <label class="form-label">Province d'enregistrement <span class="text-danger">*</span></label>
@@ -123,129 +125,151 @@ require TEMPLATES_PATH . '/header.php';
             </div>
         </div>
 
-        <!-- ============ Adresse de résidence ============ -->
-        <div class="col-12 col-lg-6">
-            <div class="carte p-3 h-100">
-                <h2 class="h6 fw-semibold mb-3"><i class="bi bi-geo-alt me-2"></i>Adresse de résidence</h2>
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label d-block">Milieu de résidence</label>
-                        <div class="btn-group" role="group" aria-label="Milieu de résidence">
-                            <input type="radio" class="btn-check" name="milieu" id="milieuUrbain" value="urbain" checked>
-                            <label class="btn btn-outline-primary btn-sm" for="milieuUrbain">
-                                <i class="bi bi-buildings me-1"></i>Urbain (ville)
-                            </label>
-                            <input type="radio" class="btn-check" name="milieu" id="milieuRural" value="rural">
-                            <label class="btn btn-outline-primary btn-sm" for="milieuRural">
-                                <i class="bi bi-tree me-1"></i>Rural (territoire)
-                            </label>
-                        </div>
-                    </div>
+        <!-- Champs masqués (conservés pour réactivation) -->
+        <div class="d-none" data-champ-masque="nombre_enfants">
+            <input type="number" class="form-control" name="nombre_enfants" min="0" max="50" value="">
+        </div>
+        <div class="d-none" data-champ-masque="groupe_sanguin">
+            <select class="form-select" name="groupe_sanguin">
+                <option value="">—</option>
+                <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $gs): ?>
+                    <option value="<?= e($gs) ?>"><?= e($gs) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="d-none" data-champ-masque="signe_particulier">
+            <input type="text" class="form-control" name="signe_particulier" maxlength="255">
+        </div>
+    </section>
 
-                    <!-- Chaîne urbaine : ville -> commune -> quartier -->
-                    <div class="col-12" id="blocUrbain">
-                        <div class="row g-3">
-                            <div class="col-6 col-md-4">
-                                <label class="form-label">Ville <span class="text-muted small">(optionnel)</span></label>
-                                <select class="form-select" id="champVille"><option value="">—</option></select>
-                            </div>
-                            <div class="col-6 col-md-4">
-                                <label class="form-label">Commune</label>
-                                <select class="form-select" id="champCommune"><option value="">—</option></select>
-                            </div>
-                            <div class="col-6 col-md-4">
-                                <label class="form-label">Quartier</label>
-                                <select class="form-select" id="champQuartier"><option value="">—</option></select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Chaîne rurale : territoire -> secteur/chefferie -> groupement -> village -->
-                    <div class="col-12 d-none" id="blocRural">
-                        <div class="row g-3">
-                            <div class="col-6">
-                                <label class="form-label">Territoire</label>
-                                <select class="form-select" id="champTerritoire"><option value="">—</option></select>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label">Secteur / Chefferie</label>
-                                <select class="form-select" id="champSecteurChefferie"><option value="">—</option></select>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label">Groupement</label>
-                                <select class="form-select" id="champGroupement"><option value="">—</option></select>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label">Village</label>
-                                <select class="form-select" id="champVillage"><option value="">—</option></select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-8">
-                        <label class="form-label">Avenue</label>
-                        <input type="text" class="form-control" id="champAvenue" maxlength="150">
-                    </div>
-                    <div class="col-4">
-                        <label class="form-label">Numéro</label>
-                        <input type="text" class="form-control" id="champNumero" maxlength="20">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Point de repère</label>
-                        <input type="text" class="form-control" id="champReference" maxlength="255">
-                    </div>
-                </div>
+    <!-- 2. Adresse -->
+    <section class="carte p-3 p-md-4 mb-3">
+        <div class="formulaire-section-titre">
+            <span class="formulaire-etape">2</span>
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Adresse de résidence</h2>
+                <p class="text-muted small mb-0">Choisissez le milieu, puis précisez le lieu</p>
             </div>
         </div>
 
-        <!-- ============ Contacts ============ -->
-        <div class="col-12 col-lg-6">
-            <div class="carte p-3 h-100">
-                <h2 class="h6 fw-semibold mb-3"><i class="bi bi-telephone me-2"></i>Contacts</h2>
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Téléphone</label>
-                        <input type="tel" class="form-control" name="telephone" maxlength="30" placeholder="+243...">
+        <div class="milieu-switch mb-3" role="group" aria-label="Milieu de résidence">
+            <input type="radio" class="btn-check" name="milieu" id="milieuUrbain" value="urbain" checked>
+            <label class="milieu-option" for="milieuUrbain">
+                <i class="bi bi-buildings"></i>
+                <span>Urbain</span>
+                <small>Ville · commune · quartier</small>
+            </label>
+            <input type="radio" class="btn-check" name="milieu" id="milieuRural" value="rural">
+            <label class="milieu-option" for="milieuRural">
+                <i class="bi bi-tree"></i>
+                <span>Rural</span>
+                <small>Territoire · secteur / chefferie</small>
+            </label>
+        </div>
+
+        <div class="row g-3" id="blocUrbain">
+            <div class="col-12 col-md-4">
+                <label class="form-label">Ville <span class="text-muted small">(optionnel)</span></label>
+                <select class="form-select" id="champVille"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label">Commune</label>
+                <select class="form-select" id="champCommune"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label">Quartier</label>
+                <select class="form-select" id="champQuartier"><option value="">—</option></select>
+            </div>
+        </div>
+
+        <div class="row g-3 d-none" id="blocRural">
+            <div class="col-12 col-md-6">
+                <label class="form-label">Territoire</label>
+                <select class="form-select" id="champTerritoire"><option value="">—</option></select>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label">Secteur / Chefferie</label>
+                <select class="form-select" id="champSecteurChefferie"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-6">
+                <label class="form-label">Groupement</label>
+                <select class="form-select" id="champGroupement"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-6">
+                <label class="form-label">Village</label>
+                <select class="form-select" id="champVillage"><option value="">—</option></select>
+            </div>
+        </div>
+
+        <hr class="formulaire-separateur">
+        <div class="row g-3">
+            <div class="col-8 col-md-6">
+                <label class="form-label">Avenue</label>
+                <input type="text" class="form-control" id="champAvenue" maxlength="150">
+            </div>
+            <div class="col-4 col-md-2">
+                <label class="form-label">N°</label>
+                <input type="text" class="form-control" id="champNumero" maxlength="20">
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label">Point de repère</label>
+                <input type="text" class="form-control" id="champReference" maxlength="255" placeholder="Ex. près du marché">
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Contacts + activité -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-5">
+            <section class="carte p-3 p-md-4 h-100">
+                <div class="formulaire-section-titre">
+                    <span class="formulaire-etape">3</span>
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Contacts</h2>
+                        <p class="text-muted small mb-0">Coordonnées joignables</p>
                     </div>
-                    <div class="col-12 col-md-6">
+                </div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Téléphone</label>
+                        <input type="tel" class="form-control" name="telephone" maxlength="30" placeholder="+243…">
+                    </div>
+                    <div class="col-12">
                         <label class="form-label">WhatsApp</label>
-                        <input type="tel" class="form-control" name="whatsapp" maxlength="30" placeholder="+243...">
+                        <input type="tel" class="form-control" name="whatsapp" maxlength="30" placeholder="+243…">
                     </div>
                     <div class="col-12">
                         <label class="form-label">E-mail</label>
                         <input type="email" class="form-control" name="email" maxlength="150">
                     </div>
                 </div>
-
-                <h2 class="h6 fw-semibold mt-4 mb-3"><i class="bi bi-briefcase me-2"></i>Profession</h2>
+            </section>
+        </div>
+        <div class="col-12 col-lg-7">
+            <section class="carte p-3 p-md-4 h-100">
+                <div class="formulaire-section-titre">
+                    <span class="formulaire-etape">4</span>
+                    <div>
+                        <h2 class="h6 fw-semibold mb-0">Profession et études</h2>
+                        <p class="text-muted small mb-0">Parcours professionnel et scolaire</p>
+                    </div>
+                </div>
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
                         <label class="form-label">Profession</label>
                         <input type="text" class="form-control" name="profession" maxlength="150">
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label">Employeur</label>
-                        <input type="text" class="form-control" name="employeur" maxlength="150">
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label">Secteur</label>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label">Secteur d'activité</label>
                         <input type="text" class="form-control" name="secteur_activite" maxlength="100">
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ============ Études ============ -->
-        <div class="col-12 col-lg-6">
-            <div class="carte p-3 h-100">
-                <h2 class="h6 fw-semibold mb-3"><i class="bi bi-mortarboard me-2"></i>Études</h2>
-                <div class="row g-3">
-                    <div class="col-6">
+                    <div class="col-12 col-md-6">
                         <label class="form-label">Niveau d'études</label>
                         <select class="form-select" name="niveau_etudes">
                             <option value="">—</option>
-                            <option value="primaire">Primaire</option>
-                            <option value="secondaire">Secondaire</option>
+                            <option value="certificat_etudes_primaires">Certificat d'études primaire</option>
+                            <option value="d4">D4</option>
+                            <option value="diplome_etat">Diplôme d'État</option>
                             <option value="graduat">Graduat</option>
                             <option value="licence">Licence</option>
                             <option value="master">Master</option>
@@ -253,48 +277,41 @@ require TEMPLATES_PATH . '/header.php';
                             <option value="autre">Autre</option>
                         </select>
                     </div>
-                    <div class="col-6">
-                        <label class="form-label">Établissement</label>
-                        <input type="text" class="form-control" name="etablissement" maxlength="150">
-                    </div>
-                    <div class="col-6">
+                    <div class="col-12 col-md-6">
                         <label class="form-label">Filière</label>
                         <input type="text" class="form-control" name="filiere" maxlength="150">
                     </div>
-                    <div class="col-6">
-                        <label class="form-label">Diplôme</label>
-                        <input type="text" class="form-control" name="diplome" maxlength="150">
-                    </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- ============ Parrain ============ -->
-        <div class="col-12 col-lg-6">
-            <div class="carte p-3 h-100">
-                <h2 class="h6 fw-semibold mb-3"><i class="bi bi-person-heart me-2"></i>Parrain</h2>
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label">Nom du parrain</label>
-                        <input type="text" class="form-control" name="nom_parrain" maxlength="150">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label">Téléphone du parrain</label>
-                        <input type="tel" class="form-control" name="telephone_parrain" maxlength="30">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label">Lien avec le membre</label>
-                        <input type="text" class="form-control" name="lien_parrain" maxlength="100"
-                               placeholder="Famille, ami, collègue...">
-                    </div>
+                <!-- Champs masqués (conservés pour réactivation) -->
+                <div class="d-none" data-champ-masque="employeur">
+                    <input type="text" class="form-control" name="employeur" maxlength="150">
                 </div>
-            </div>
+                <div class="d-none" data-champ-masque="etablissement">
+                    <input type="text" class="form-control" name="etablissement" maxlength="150">
+                </div>
+                <div class="d-none" data-champ-masque="diplome">
+                    <input type="text" class="form-control" name="diplome" maxlength="150">
+                </div>
+            </section>
         </div>
+    </div>
 
-        <!-- ============ Boutons ============ -->
-        <div class="col-12 d-flex flex-wrap gap-2 justify-content-end">
+    <!-- Parrain masqué (conservé) -->
+    <div class="d-none" data-champ-masque="parrain">
+        <input type="text" class="form-control" name="nom_parrain" maxlength="150">
+        <input type="tel" class="form-control" name="telephone_parrain" maxlength="30">
+        <input type="text" class="form-control" name="lien_parrain" maxlength="100">
+    </div>
+
+    <!-- Actions -->
+    <div class="formulaire-actions carte p-3">
+        <div class="text-muted small d-none d-md-block">
+            Les champs marqués <span class="text-danger">*</span> sont obligatoires
+        </div>
+        <div class="d-flex flex-wrap gap-2 justify-content-end ms-auto">
             <button type="button" class="btn btn-outline-secondary" id="btnBrouillon">
-                <i class="bi bi-save me-1"></i>Enregistrer comme brouillon
+                <i class="bi bi-save me-1"></i>Brouillon
             </button>
             <button type="submit" class="btn btn-primary" id="btnSoumettre">
                 <i class="bi bi-send me-1"></i>Enregistrer et soumettre
@@ -432,6 +449,28 @@ ob_start();
     // Sélecteur de date (flatpickr, français)
     flatpickr('#champDateNaissance', { locale: 'fr', dateFormat: 'Y-m-d', maxDate: 'today', allowInput: true });
 
+    // Aperçu de la photo de profil
+    function afficherApercuPhoto(url) {
+        var conteneur = document.getElementById('apercuPhoto');
+        if (!url) {
+            conteneur.innerHTML = '<i class="bi bi-camera text-muted"></i><span class="photo-upload-aide">Ajouter</span>';
+            conteneur.classList.remove('a-photo');
+            return;
+        }
+        conteneur.innerHTML = '<img src="' + App.esc(url) + '" alt="Photo">';
+        conteneur.classList.add('a-photo');
+    }
+    document.getElementById('champPhoto').addEventListener('change', function () {
+        var fichier = this.files && this.files[0];
+        if (!fichier) { return; }
+        if (fichier.size > 2 * 1024 * 1024) {
+            App.toast('warning', 'La photo ne doit pas dépasser 2 Mo.');
+            this.value = '';
+            return;
+        }
+        afficherApercuPhoto(URL.createObjectURL(fichier));
+    });
+
     // ------------------------------------------------------------------
     // Pré-remplissage en modification
     // ------------------------------------------------------------------
@@ -453,9 +492,12 @@ ob_start();
             form.elements['sexe'].value = m.sexe || '';
             form.elements['date_naissance'].value = m.date_naissance || '';
             form.elements['etat_civil'].value = m.etat_civil || '';
-            form.elements['nombre_enfants'].value = m.nombre_enfants || 0;
+            form.elements['nombre_enfants'].value = m.nombre_enfants != null ? m.nombre_enfants : '';
             form.elements['pays_id'].value = m.pays_id || 1;
             form.elements['groupe_sanguin'].value = m.groupe_sanguin || '';
+            if (m.photo) {
+                afficherApercuPhoto(App.baseUrl + '/' + m.photo.replace(/^\//, '') + '?v=' + Date.now());
+            }
             if (m.province_id) {
                 selProvince.value = m.province_id;
             }
@@ -499,56 +541,45 @@ ob_start();
     }
 
     // ------------------------------------------------------------------
-    // Envoi du formulaire
+    // Envoi du formulaire (multipart pour permettre l'upload de photo)
     // ------------------------------------------------------------------
     function collecter(action) {
-        return {
-            membre_id: membreId || undefined,
-            action: action,
-            nom: form.elements['nom'].value,
-            postnom: form.elements['postnom'].value,
-            prenom: form.elements['prenom'].value,
-            sexe: form.elements['sexe'].value,
-            date_naissance: form.elements['date_naissance'].value,
-            lieu_naissance: form.elements['lieu_naissance'].value,
-            etat_civil: form.elements['etat_civil'].value,
-            nombre_enfants: form.elements['nombre_enfants'].value,
-            nationalite: form.elements['nationalite'].value,
-            pays_id: form.elements['pays_id'].value,
-            groupe_sanguin: form.elements['groupe_sanguin'].value,
-            signe_particulier: form.elements['signe_particulier'].value,
-            province_id: selProvince.value,
-            adresse: (function () {
-                var rural = milieuActuel() === 'rural';
-                var sc = selSecteurChefferie.value;
-                return {
-                    ville_id: rural ? '' : selVille.value,
-                    commune_id: rural ? '' : selCommune.value,
-                    quartier_id: rural ? '' : selQuartier.value,
-                    territoire_id: rural ? selTerritoire.value : '',
-                    secteur_id: rural && sc.indexOf('s-') === 0 ? sc.slice(2) : '',
-                    chefferie_id: rural && sc.indexOf('c-') === 0 ? sc.slice(2) : '',
-                    groupement_id: rural ? selGroupement.value : '',
-                    village_id: rural ? selVillage.value : '',
-                    avenue_texte: document.getElementById('champAvenue').value,
-                    numero: document.getElementById('champNumero').value,
-                    reference: document.getElementById('champReference').value
-                };
-            })(),
-            telephone: form.elements['telephone'].value,
-            whatsapp: form.elements['whatsapp'].value,
-            email: form.elements['email'].value,
-            profession: form.elements['profession'].value,
-            employeur: form.elements['employeur'].value,
-            secteur_activite: form.elements['secteur_activite'].value,
-            niveau_etudes: form.elements['niveau_etudes'].value,
-            etablissement: form.elements['etablissement'].value,
-            filiere: form.elements['filiere'].value,
-            diplome: form.elements['diplome'].value,
-            nom_parrain: form.elements['nom_parrain'].value,
-            telephone_parrain: form.elements['telephone_parrain'].value,
-            lien_parrain: form.elements['lien_parrain'].value
+        var rural = milieuActuel() === 'rural';
+        var sc = selSecteurChefferie.value;
+        var adresse = {
+            ville_id: rural ? '' : selVille.value,
+            commune_id: rural ? '' : selCommune.value,
+            quartier_id: rural ? '' : selQuartier.value,
+            territoire_id: rural ? selTerritoire.value : '',
+            secteur_id: rural && sc.indexOf('s-') === 0 ? sc.slice(2) : '',
+            chefferie_id: rural && sc.indexOf('c-') === 0 ? sc.slice(2) : '',
+            groupement_id: rural ? selGroupement.value : '',
+            village_id: rural ? selVillage.value : '',
+            avenue_texte: document.getElementById('champAvenue').value,
+            numero: document.getElementById('champNumero').value,
+            reference: document.getElementById('champReference').value
         };
+
+        var fd = new FormData();
+        if (membreId) { fd.append('membre_id', String(membreId)); }
+        fd.append('action', action);
+        [
+            'nom', 'postnom', 'prenom', 'sexe', 'date_naissance', 'lieu_naissance',
+            'etat_civil', 'nombre_enfants', 'nationalite', 'pays_id', 'groupe_sanguin',
+            'signe_particulier', 'telephone', 'whatsapp', 'email', 'profession',
+            'employeur', 'secteur_activite', 'niveau_etudes', 'etablissement',
+            'filiere', 'diplome', 'nom_parrain', 'telephone_parrain', 'lien_parrain'
+        ].forEach(function (c) {
+            if (form.elements[c]) { fd.append(c, form.elements[c].value || ''); }
+        });
+        fd.append('province_id', selProvince.value);
+        fd.append('adresse', JSON.stringify(adresse));
+
+        var photo = document.getElementById('champPhoto');
+        if (photo && photo.files && photo.files[0]) {
+            fd.append('photo', photo.files[0]);
+        }
+        return fd;
     }
 
     var envoiEnCours = false;

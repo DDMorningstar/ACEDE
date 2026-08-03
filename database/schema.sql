@@ -567,7 +567,7 @@ DROP TABLE IF EXISTS `membre_etudes`;
 CREATE TABLE `membre_etudes` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `membre_id` INT UNSIGNED NOT NULL,
-  `niveau` ENUM('primaire','secondaire','graduat','licence','master','doctorat','autre') NOT NULL,
+  `niveau` ENUM('certificat_etudes_primaires','d4','diplome_etat','graduat','licence','master','doctorat','autre','primaire','secondaire') NOT NULL,
   `etablissement` VARCHAR(150) NULL,
   `filiere` VARCHAR(150) NULL,
   `annee_obtention` YEAR NULL,
