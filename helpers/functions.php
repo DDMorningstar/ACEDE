@@ -52,6 +52,27 @@ function valider_requis(array $donnees, array $champs): array
     return $erreurs;
 }
 
+/**
+ * Catégories de membre (code stocké en base => libellé affiché).
+ * Toute nouvelle catégorie doit aussi être ajoutée à l'ENUM membres.categorie.
+ */
+function categories_membre(): array
+{
+    return [
+        'effectif'  => 'Membre effectif',
+        'cadre'     => 'Cadre',
+        'fondateur' => 'Membre fondateur',
+        'honneur'   => 'Membre d\'honneur',
+    ];
+}
+
+/** Libellé d'une catégorie de membre (« Membre effectif » par défaut). */
+function libelle_categorie_membre(?string $code): string
+{
+    $categories = categories_membre();
+    return $categories[$code ?? ''] ?? $categories['effectif'];
+}
+
 /** Adresse IP réelle du client (gère les proxys courants). */
 function client_ip(): ?string
 {

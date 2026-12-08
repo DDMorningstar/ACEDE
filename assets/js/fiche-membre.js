@@ -85,6 +85,7 @@
             + ligne('État civil', LIBELLES_ETAT_CIVIL[m.etat_civil] || m.etat_civil)
             + ligne('Nationalité', m.nationalite)
             + ligne('Province', m.province_nom)
+            + ligne('Catégorie', m.categorie_libelle)
             + '</div>';
 
         if (d.adresses && d.adresses.length) {

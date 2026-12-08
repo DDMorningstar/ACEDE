@@ -51,6 +51,7 @@ if ($dateNaissance !== '') {
     }
 }
 $etatCivil = in_array($d['etat_civil'] ?? '', ['celibataire', 'marie', 'veuf', 'divorce'], true) ? $d['etat_civil'] : null;
+$categorie = array_key_exists((string) ($d['categorie'] ?? ''), categories_membre()) ? (string) $d['categorie'] : 'effectif';
 $groupeSanguin = in_array($d['groupe_sanguin'] ?? '', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true) ? $d['groupe_sanguin'] : null;
 $email = nettoyer((string) ($d['email'] ?? ''));
 if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -93,6 +94,7 @@ try {
         ':groupe_sanguin'   => $groupeSanguin,
         ':signe_particulier'=> mb_substr(nettoyer((string) ($d['signe_particulier'] ?? '')), 0, 255) ?: null,
         ':province_id'      => $provinceId,
+        ':categorie'        => $categorie,
     ];
 
     $pdo->beginTransaction();
@@ -126,7 +128,8 @@ try {
                     date_naissance = :date_naissance, lieu_naissance = :lieu_naissance,
                     etat_civil = :etat_civil, nombre_enfants = :nombre_enfants,
                     nationalite = :nationalite, pays_id = :pays_id, groupe_sanguin = :groupe_sanguin,
-                    signe_particulier = :signe_particulier, province_id = :province_id
+                    signe_particulier = :signe_particulier, province_id = :province_id,
+                    categorie = :categorie
              WHERE id = :id'
         );
         $stmt->execute(array_merge($champsMembre, [':id' => $membreId]));
@@ -140,10 +143,10 @@ try {
         $stmt = $pdo->prepare(
             'INSERT INTO membres (nom, postnom, prenom, sexe, date_naissance, lieu_naissance,
                                   etat_civil, nombre_enfants, nationalite, pays_id, groupe_sanguin,
-                                  signe_particulier, province_id, statut, created_by)
+                                  signe_particulier, province_id, categorie, statut, created_by)
              VALUES (:nom, :postnom, :prenom, :sexe, :date_naissance, :lieu_naissance,
                      :etat_civil, :nombre_enfants, :nationalite, :pays_id, :groupe_sanguin,
-                     :signe_particulier, :province_id, \'en_cours\', :created_by)'
+                     :signe_particulier, :province_id, :categorie, \'en_cours\', :created_by)'
         );
         $stmt->execute(array_merge($champsMembre, [':created_by' => Auth::id()]));
         $membreId = (int) $pdo->lastInsertId();

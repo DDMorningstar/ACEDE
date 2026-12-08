@@ -121,6 +121,14 @@ require TEMPLATES_PATH . '/header.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label">Catégorie du membre <span class="text-danger">*</span></label>
+                        <select class="form-select" name="categorie" required>
+                            <?php foreach (categories_membre() as $codeCategorie => $libelleCategorie): ?>
+                                <option value="<?= e($codeCategorie) ?>"><?= e($libelleCategorie) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -495,8 +503,9 @@ ob_start();
             form.elements['nombre_enfants'].value = m.nombre_enfants != null ? m.nombre_enfants : '';
             form.elements['pays_id'].value = m.pays_id || 1;
             form.elements['groupe_sanguin'].value = m.groupe_sanguin || '';
+            form.elements['categorie'].value = m.categorie || 'effectif';
             if (m.photo) {
-                afficherApercuPhoto(App.baseUrl + '/' + m.photo.replace(/^\//, '') + '?v=' + Date.now());
+                afficherApercuPhoto(App.baseUrl + '/api/membres/photo?id=' + encodeURIComponent(m.id) + '&v=' + Date.now());
             }
             if (m.province_id) {
                 selProvince.value = m.province_id;
@@ -565,7 +574,7 @@ ob_start();
         fd.append('action', action);
         [
             'nom', 'postnom', 'prenom', 'sexe', 'date_naissance', 'lieu_naissance',
-            'etat_civil', 'nombre_enfants', 'nationalite', 'pays_id', 'groupe_sanguin',
+            'etat_civil', 'nombre_enfants', 'nationalite', 'pays_id', 'groupe_sanguin', 'categorie',
             'signe_particulier', 'telephone', 'whatsapp', 'email', 'profession',
             'employeur', 'secteur_activite', 'niveau_etudes', 'etablissement',
             'filiere', 'diplome', 'nom_parrain', 'telephone_parrain', 'lien_parrain'

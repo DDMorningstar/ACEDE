@@ -26,6 +26,7 @@ try {
         Response::notFound('Membre introuvable ou hors de votre portée.');
     }
     unset($membre['deleted_by'], $membre['deletion_reason']);
+    $membre['categorie_libelle'] = libelle_categorie_membre($membre['categorie'] ?? null);
 
     // Libellés liés
     $stmt = $pdo->prepare('SELECT nom FROM provinces WHERE id = :id');
