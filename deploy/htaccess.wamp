@@ -11,7 +11,7 @@ Options -Indexes -MultiViews
     php_value post_max_size 12M
 </IfModule>
 
-<FilesMatch "^\.env|\.env\.example|\.gitignore$">
+<FilesMatch "^(\.env.*|\.gitignore|\.user\.ini|composer\.(json|lock)|.*\.md)$">
     Require all denied
 </FilesMatch>
 
@@ -20,7 +20,7 @@ Options -Indexes -MultiViews
     RewriteBase /ACEDE/
 
     RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
-    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib)/ - [F,END]
+    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib|deploy)/ - [F,END]
 
     RewriteCond %{THE_REQUEST} \s/+ACEDE/login\.php[\s?] [NC]
     RewriteRule ^login\.php$ /ACEDE/connexion [R=301,L]

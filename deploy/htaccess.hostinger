@@ -14,7 +14,7 @@ Options -Indexes -MultiViews
 </IfModule>
 
 # Interdire l'accès aux fichiers sensibles
-<FilesMatch "^\.env|\.env\.example|\.gitignore$">
+<FilesMatch "^(\.env.*|\.gitignore|\.user\.ini|composer\.(json|lock)|.*\.md)$">
     Require all denied
 </FilesMatch>
 
@@ -26,7 +26,7 @@ Options -Indexes -MultiViews
     RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
 
     # Bloquer l'accès web aux dossiers techniques
-    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib)/ - [F,END]
+    RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib|deploy)/ - [F,END]
 
     # ------------------------------------------------------------------
     # Redirections 301 anciennes URLs → URLs propres
