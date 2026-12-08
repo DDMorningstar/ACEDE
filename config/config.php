@@ -71,6 +71,7 @@ define('DB_PASS', env('DB_PASS', ''));
 define('SESSION_LIFETIME_MIN', (int) env('SESSION_LIFETIME', 30)); // minutes d'inactivité
 define('MAX_LOGIN_ATTEMPTS', (int) env('MAX_LOGIN_ATTEMPTS', 5));
 define('LOCKOUT_MINUTES', (int) env('LOCKOUT_MINUTES', 15));
+define('MAX_LOGIN_ATTEMPTS_IP', (int) env('MAX_LOGIN_ATTEMPTS_IP', 30)); // échecs par IP, tous comptes
 
 /**
  * Détermine l'URL de base de l'application pour la requête courante.

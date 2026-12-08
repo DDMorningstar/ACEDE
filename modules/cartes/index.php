@@ -92,7 +92,7 @@ ob_start();
             } else {
                 corps.innerHTML = rep.data.map(function (m) {
                     var photo = m.photo
-                        ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt=""'
+                        ? '<img src="' + App.esc(App.baseUrl + '/api/membres/photo?id=' + encodeURIComponent(m.membre_id)) + '" alt=""'
                             + ' class="rounded border me-2" style="width:32px;height:38px;object-fit:cover;">'
                         : '<span class="d-inline-flex align-items-center justify-content-center rounded border text-muted me-2"'
                             + ' style="width:32px;height:38px;"><i class="bi bi-person"></i></span>';

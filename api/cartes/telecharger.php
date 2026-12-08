@@ -17,6 +17,9 @@ requirePermission('cartes.imprimer');
 $carteId = (int) ($_GET['id'] ?? 0);
 $membreIdParam = (int) ($_GET['membre_id'] ?? 0);
 $type = strtolower((string) ($_GET['type'] ?? 'zip'));
+// apercu=1 : affichage dans une balise <img> (fichier déjà généré, sans
+// nouvelle génération ni entrée de journal à chaque affichage)
+$apercu = !empty($_GET['apercu']) && $type !== 'zip';
 if (!in_array($type, ['zip', 'recto', 'verso'], true) || ($carteId <= 0 && $membreIdParam <= 0)) {
     Response::error('Paramètres invalides.', 400);
 }
@@ -53,6 +56,21 @@ try {
     $provinceSession = Auth::provinceAutorisee();
     if ($provinceSession !== null && (int) $carte['province_id'] !== $provinceSession) {
         Response::forbidden();
+    }
+
+    if ($apercu) {
+        $existants = glob(UPLOADS_PATH . '/cartes/' . (int) $carte['id'] . '/*_' . $type . '.png') ?: [];
+        if ($existants) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            header('Content-Type: image/png');
+            header('Content-Length: ' . filesize($existants[0]));
+            header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: private, max-age=0, must-revalidate');
+            readfile($existants[0]);
+            exit;
+        }
     }
 
     $stmt = $pdo->prepare(
@@ -96,16 +114,19 @@ try {
     $mime = $type === 'zip' ? 'application/zip' : 'image/png';
     $nomTelechargement = basename($absolu);
 
-    Audit::log('cartes', 'telechargement_' . $type, 'carte', (int) $carte['id'], null, [
-        'fichier' => $nomTelechargement,
-    ]);
+    if (!$apercu) {
+        Audit::log('cartes', 'telechargement_' . $type, 'carte', (int) $carte['id'], null, [
+            'fichier' => $nomTelechargement,
+        ]);
+    }
 
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . filesize($absolu));
-    header('Content-Disposition: attachment; filename="' . $nomTelechargement . '"');
+    header('Content-Disposition: ' . ($apercu ? 'inline' : 'attachment') . '; filename="' . $nomTelechargement . '"');
+    header('X-Content-Type-Options: nosniff');
     header('Cache-Control: private, max-age=0, must-revalidate');
     readfile($absolu);
     exit;

@@ -55,16 +55,22 @@ function valider_requis(array $donnees, array $champs): array
 /** Adresse IP réelle du client (gère les proxys courants). */
 function client_ip(): ?string
 {
-    foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_CLIENT_IP', 'REMOTE_ADDR'] as $cle) {
-        if (!empty($_SERVER[$cle])) {
-            // X-Forwarded-For peut contenir plusieurs IP séparées par des virgules
-            $ip = trim(explode(',', $_SERVER[$cle])[0]);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
+    // Par défaut : REMOTE_ADDR, la seule valeur que le client ne peut pas
+    // falsifier (sur Hostinger, le serveur y place déjà l'IP réelle).
+    // Derrière un proxy de confiance, définir dans .env par exemple
+    // TRUSTED_PROXY_HEADER=HTTP_X_FORWARDED_FOR : on prend alors l'adresse
+    // la plus à droite, ajoutée par le proxy (celles de gauche sont
+    // fournies par le client et ne sont pas fiables).
+    $entete = trim((string) env('TRUSTED_PROXY_HEADER', ''));
+    if ($entete !== '' && !empty($_SERVER[$entete])) {
+        $liste = array_map('trim', explode(',', (string) $_SERVER[$entete]));
+        $ip = end($liste);
+        if ($ip !== false && filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
         }
     }
-    return null;
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null;
 }
 
 /**
@@ -178,6 +184,27 @@ function pagination_params(int $parPageDefaut = 20, int $parPageMax = 100): arra
 }
 
 /**
+ * Empêche qu'une cellule soit interprétée comme une formule par Excel /
+ * LibreOffice (injection CSV) : préfixe d'une apostrophe les valeurs qui
+ * commencent par = @ tabulation ou retour chariot, ainsi que + et - sauf
+ * pour les nombres et numéros de téléphone (ex. +243 81 000 0001, -12,5).
+ */
+function csv_neutraliser($valeur)
+{
+    if (!is_string($valeur) || $valeur === '') {
+        return $valeur;
+    }
+    $premier = $valeur[0];
+    if (in_array($premier, ['=', '@', "\t", "\r"], true)) {
+        return "'" . $valeur;
+    }
+    if (($premier === '+' || $premier === '-') && !preg_match('/^[+-][\d\s.,()]*$/', $valeur)) {
+        return "'" . $valeur;
+    }
+    return $valeur;
+}
+
+/**
  * Envoie un fichier CSV (UTF-8 avec BOM, séparateur ;) et stoppe le script.
  *
  * @param string   $nomFichier Nom du fichier proposé au téléchargement
@@ -194,7 +221,7 @@ function exporter_csv(string $nomFichier, array $entetes, iterable $lignes): voi
     fwrite($sortie, "\xEF\xBB\xBF");
     fputcsv($sortie, $entetes, ';');
     foreach ($lignes as $ligne) {
-        fputcsv($sortie, $ligne, ';');
+        fputcsv($sortie, array_map('csv_neutraliser', (array) $ligne), ';');
     }
     fclose($sortie);
     exit;

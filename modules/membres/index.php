@@ -206,7 +206,7 @@ ob_start();
                     actions += '</div>';
 
                     var photo = m.photo
-                        ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt=""'
+                        ? '<img src="' + App.esc(App.baseUrl + '/api/membres/photo?id=' + encodeURIComponent(m.id)) + '" alt=""'
                             + ' class="rounded border me-2" style="width:36px;height:42px;object-fit:cover;">'
                         : '<span class="d-inline-flex align-items-center justify-content-center rounded border text-muted me-2"'
                             + ' style="width:36px;height:42px;"><i class="bi bi-person"></i></span>';

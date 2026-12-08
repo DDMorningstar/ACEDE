@@ -23,15 +23,40 @@ class Auth
         $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
 
         // 1. Verrouillage temporaire : trop d'échecs récents pour ce compte ?
+        // Limitation des essais sur la fenêtre LOCKOUT_MINUTES :
+        //  - par IP, tous comptes confondus (anti-essais en masse) ;
+        //  - par compte depuis cette IP (MAX_LOGIN_ATTEMPTS) : un tiers ne
+        //    peut plus bloquer un compte pour tout le monde en 5 essais ;
+        //  - par compte toutes IP confondues, seuil plus haut (attaque distribuée).
         $stmt = $pdo->prepare(
-            'SELECT COUNT(*) AS nb FROM tentatives_connexion
-             WHERE username = :username AND succes = 0
+            'SELECT
+                SUM(username = :u1)                AS echecs_compte,
+                SUM(username = :u2 AND ip <=> :ip1) AS echecs_compte_ip
+             FROM tentatives_connexion
+             WHERE succes = 0 AND username = :u3
                AND cree_le > DATE_SUB(NOW(), INTERVAL :minutes MINUTE)'
         );
-        $stmt->execute([':username' => $username, ':minutes' => LOCKOUT_MINUTES]);
-        $echecsRecents = (int) $stmt->fetchColumn();
+        $stmt->execute([':u1' => $username, ':u2' => $username, ':u3' => $username, ':ip1' => $ip, ':minutes' => LOCKOUT_MINUTES]);
+        $compteurs = $stmt->fetch() ?: [];
 
-        if ($echecsRecents >= MAX_LOGIN_ATTEMPTS) {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM tentatives_connexion
+             WHERE succes = 0 AND ip <=> :ip
+               AND cree_le > DATE_SUB(NOW(), INTERVAL :minutes MINUTE)'
+        );
+        $stmt->execute([':ip' => $ip, ':minutes' => LOCKOUT_MINUTES]);
+        $echecsIp = (int) $stmt->fetchColumn();
+
+        if ($echecsIp >= MAX_LOGIN_ATTEMPTS_IP) {
+            self::enregistrerTentative($username, false, 'ip_limitee');
+            return [
+                'success' => false,
+                'message' => sprintf('Trop de tentatives depuis cet appareil. Réessayez dans %d minutes.', LOCKOUT_MINUTES),
+            ];
+        }
+
+        if ((int) ($compteurs['echecs_compte_ip'] ?? 0) >= MAX_LOGIN_ATTEMPTS
+            || (int) ($compteurs['echecs_compte'] ?? 0) >= MAX_LOGIN_ATTEMPTS * 10) {
             self::enregistrerTentative($username, false, 'compte_verrouille');
             return [
                 'success' => false,
@@ -185,8 +210,79 @@ class Auth
             return false;
         }
 
+        // Le compte et ses droits sont relus en base à chaque requête : un
+        // blocage, une désactivation ou un changement de rôle prend effet
+        // immédiatement, sans attendre la déconnexion de l'utilisateur.
+        if (!self::rafraichirDepuisBase()) {
+            self::deconnecter('revocation');
+            return false;
+        }
+
         $_SESSION['derniere_activite'] = time();
         return true;
+    }
+
+    /**
+     * Relit l'état du compte, de la session et des droits.
+     * Retourne false si l'accès doit être retiré.
+     */
+    private static function rafraichirDepuisBase(): bool
+    {
+        try {
+            $pdo = Database::getInstance();
+            $id = (int) $_SESSION['utilisateur']['id'];
+
+            $stmt = $pdo->prepare(
+                'SELECT actif, est_bloque, bloque_jusqua, province_id FROM utilisateurs
+                 WHERE id = :id AND deleted_at IS NULL LIMIT 1'
+            );
+            $stmt->execute([':id' => $id]);
+            $compte = $stmt->fetch();
+            if (!$compte || !(int) $compte['actif'] || (int) $compte['est_bloque']
+                || (!empty($compte['bloque_jusqua']) && strtotime($compte['bloque_jusqua']) > time())) {
+                return false;
+            }
+
+            if (!empty($_SESSION['session_bd_id'])) {
+                $stmt = $pdo->prepare('SELECT statut FROM sessions_utilisateurs WHERE id = :id');
+                $stmt->execute([':id' => $_SESSION['session_bd_id']]);
+                $statut = $stmt->fetchColumn();
+                if ($statut !== false && $statut !== 'active') {
+                    return false;
+                }
+            }
+
+            $stmt = $pdo->prepare(
+                'SELECT r.code, r.nom, r.portee FROM roles r
+                 INNER JOIN utilisateur_roles ur ON ur.role_id = r.id
+                 WHERE ur.utilisateur_id = :id AND r.deleted_at IS NULL'
+            );
+            $stmt->execute([':id' => $id]);
+            $roles = $stmt->fetchAll();
+            if (!$roles) {
+                return false;
+            }
+
+            $stmt = $pdo->prepare(
+                'SELECT DISTINCT p.code FROM permissions p
+                 INNER JOIN role_permissions rp ON rp.permission_id = p.id
+                 INNER JOIN utilisateur_roles ur ON ur.role_id = rp.role_id
+                 WHERE ur.utilisateur_id = :id'
+            );
+            $stmt->execute([':id' => $id]);
+
+            $_SESSION['utilisateur']['roles'] = array_column($roles, 'code');
+            $_SESSION['utilisateur']['role_principal'] = $roles[0]['code'];
+            $_SESSION['utilisateur']['role_libelle'] = $roles[0]['nom'];
+            $_SESSION['utilisateur']['portee_nationale'] = in_array('national', array_column($roles, 'portee'), true);
+            $_SESSION['utilisateur']['permissions'] = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $_SESSION['utilisateur']['province_id'] = $compte['province_id'] !== null ? (int) $compte['province_id'] : null;
+            return true;
+        } catch (Throwable $e) {
+            // Base indisponible : on refuse l'accès plutôt que d'utiliser des droits périmés
+            error_log('[AUTH] Vérification du compte impossible : ' . $e->getMessage());
+            return false;
+        }
     }
 
     /** Données de l'utilisateur connecté (ou null). */
@@ -251,7 +347,7 @@ class Auth
                         ':id' => $_SESSION['session_bd_id'],
                     ]);
                 }
-                Audit::log('auth', $motif === 'expiration' ? 'session_expiree' : 'deconnexion', 'utilisateur', self::id());
+                Audit::log('auth', ['expiration' => 'session_expiree', 'revocation' => 'acces_revoque'][$motif] ?? 'deconnexion', 'utilisateur', self::id());
             } catch (Throwable $e) {
                 error_log('[AUTH] Erreur lors de la déconnexion : ' . $e->getMessage());
             }

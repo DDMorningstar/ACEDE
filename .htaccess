@@ -13,6 +13,17 @@ Options -Indexes -MultiViews
     php_value post_max_size 12M
 </IfModule>
 
+# En-têtes de sécurité
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), payment=(), usb=()"
+    Header always set Strict-Transport-Security "max-age=31536000"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
 # Interdire l'accès aux fichiers sensibles
 <FilesMatch "^(\.env.*|\.gitignore|\.user\.ini|composer\.(json|lock)|.*\.md)$">
     Require all denied
@@ -24,6 +35,10 @@ Options -Indexes -MultiViews
 
     # Interdire l'exécution de PHP dans uploads
     RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
+
+    # Photos et cartes des membres : jamais servies directement
+    # (passer par /api/membres/photo et /api/cartes/telecharger)
+    RewriteRule ^uploads/(cartes|membres)/ - [F,END]
 
     # Bloquer l'accès web aux dossiers techniques
     RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib|deploy)/ - [F,END]

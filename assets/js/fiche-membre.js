@@ -66,7 +66,7 @@
         var s = LIBELLES_STATUT[m.statut] || [m.statut, '#6c757d'];
 
         var photoHtml = m.photo
-            ? '<img src="' + App.esc(App.baseUrl + '/' + String(m.photo).replace(/^\//, '')) + '" alt="Photo"'
+            ? '<img src="' + App.esc(App.baseUrl + '/api/membres/photo?id=' + encodeURIComponent(m.id)) + '" alt="Photo"'
                 + ' class="rounded border" style="width:88px;height:104px;object-fit:cover;">'
             : '<div class="rounded border d-flex align-items-center justify-content-center text-muted"'
                 + ' style="width:88px;height:104px;background:var(--surface-fond,#f4f6fb);">'

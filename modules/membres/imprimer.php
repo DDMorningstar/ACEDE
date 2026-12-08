@@ -158,7 +158,10 @@ $statutLibelle = $libellesStatut[$membre['statut'] ?? ''] ?? (string) ($membre['
 
 $photoUrl = null;
 if (!empty($membre['photo']) && is_file(ROOT_PATH . '/' . ltrim($membre['photo'], '/'))) {
-    $photoUrl = BASE_URL . '/' . ltrim($membre['photo'], '/') . '?v=' . filemtime(ROOT_PATH . '/' . ltrim($membre['photo'], '/'));
+    $photoUrl = url('api/membres/photo', [
+        'id' => (int) $membre['id'],
+        'v'  => filemtime(ROOT_PATH . '/' . ltrim($membre['photo'], '/')),
+    ]);
 }
 
 // Référence de sécurité (document contrôlé)

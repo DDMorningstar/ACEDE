@@ -87,7 +87,8 @@ try {
 $urlZip = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'zip']);
 $urlRecto = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'recto']);
 $urlVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'verso']);
-$cacheBust = $fichiers ? ('?v=' . time()) : '';
+$urlApercuRecto = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'recto', 'apercu' => 1, 'v' => time()]);
+$urlApercuVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'verso', 'apercu' => 1, 'v' => time()]);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -168,11 +169,11 @@ $cacheBust = $fichiers ? ('?v=' . time()) : '';
         <div class="planche">
             <div class="face">
                 <h3>Recto</h3>
-                <img src="<?= e(BASE_URL . '/' . $fichiers['recto'] . $cacheBust) ?>" alt="Recto de la carte">
+                <img src="<?= e($urlApercuRecto) ?>" alt="Recto de la carte">
             </div>
             <div class="face">
                 <h3>Verso</h3>
-                <img src="<?= e(BASE_URL . '/' . $fichiers['verso'] . $cacheBust) ?>" alt="Verso de la carte">
+                <img src="<?= e($urlApercuVerso) ?>" alt="Verso de la carte">
             </div>
         </div>
         <div class="aide">
