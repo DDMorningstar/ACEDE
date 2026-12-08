@@ -121,6 +121,17 @@ $stmt = $pdo->prepare(
 $stmt->execute([':id' => $id]);
 $carte = $stmt->fetch() ?: null;
 
+// Catégorie du membre = fonction politique en cours (comme sur la carte)
+$stmt = $pdo->prepare(
+    'SELECT f.nom FROM affectations_politiques ap
+     INNER JOIN fonctions_politiques f ON f.id = ap.fonction_id
+     WHERE ap.membre_id = :mid AND ap.deleted_at IS NULL
+       AND (ap.date_fin IS NULL OR ap.date_fin >= CURDATE())
+     ORDER BY f.rang ASC, ap.id DESC LIMIT 1'
+);
+$stmt->execute([':mid' => (int) $membre['id']]);
+$categorieMembre = (string) ($stmt->fetchColumn() ?: 'Membre');
+
 $libellesStatut = [
     'en_cours' => 'En cours',
     'actif' => 'Actif',
@@ -813,14 +824,8 @@ $retour = route('membres');
                             <div class="v"><?= e($carte['numero_carte'] ?? '—') ?></div>
                         </div>
                         <div class="champ">
-                            <div class="l">Validité carte</div>
-                            <div class="v">
-                                <?php if ($carte): ?>
-                                    <?= e(($carte['emission'] ?? '—') . ' → ' . ($carte['expiration'] ?? '—')) ?>
-                                <?php else: ?>
-                                    —
-                                <?php endif; ?>
-                            </div>
+                            <div class="l">Catégorie du membre</div>
+                            <div class="v"><?= e($categorieMembre) ?></div>
                         </div>
                         <?php if ($parrain): ?>
                         <div class="champ wide">
