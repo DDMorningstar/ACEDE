@@ -106,6 +106,18 @@
             });
         }
 
+        if (d.origine) {
+            var o = d.origine;
+            var origine = [o.village_nom ? 'Vil. ' + o.village_nom : null,
+                           o.groupement_nom ? 'Grpt ' + o.groupement_nom : null,
+                           o.secteur_nom ? 'Sect. ' + o.secteur_nom : null,
+                           o.chefferie_nom ? 'Chef. ' + o.chefferie_nom : null,
+                           o.territoire_nom ? 'Terr. ' + o.territoire_nom : null,
+                           o.province_nom].filter(Boolean);
+            html += '<h6 class="border-bottom pb-1 mt-3">Origine</h6>'
+                + '<div class="mb-1">' + App.esc(origine.join(', ') || '—') + '</div>';
+        }
+
         if (d.contacts && d.contacts.length) {
             html += '<h6 class="border-bottom pb-1 mt-3">Contacts</h6><div class="row">';
             d.contacts.forEach(function (c) {

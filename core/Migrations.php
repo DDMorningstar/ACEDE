@@ -1,0 +1,102 @@
+<?php
+/**
+ * ACEDE — Migrations automatiques du schéma
+ *
+ * Exécutées une seule fois par version, au premier chargement d'une page
+ * après un déploiement : plus besoin de passer par phpMyAdmin ou SSH.
+ *
+ * - Chaque étape est idempotente (vérifie l'état avant d'agir).
+ * - La version appliquée est mémorisée dans storage/schema_version.
+ * - Un verrou de fichier évite deux exécutions simultanées.
+ * - En cas d'erreur, rien n'est mémorisé : la migration sera retentée à la
+ *   requête suivante, et l'erreur est écrite dans logs/php_errors.log.
+ *
+ * Pour ajouter une migration : ajouter une méthode privée, l'appeler dans
+ * appliquer() et changer VERSION.
+ */
+final class Migrations
+{
+    private const VERSION = '2026-12-08-origines';
+
+    public static function executer(): void
+    {
+        $marqueur = STORAGE_PATH . '/schema_version';
+        if (is_file($marqueur) && trim((string) @file_get_contents($marqueur)) === self::VERSION) {
+            return;
+        }
+
+        $verrou = @fopen(STORAGE_PATH . '/schema.lock', 'c');
+        if ($verrou && !flock($verrou, LOCK_EX | LOCK_NB)) {
+            fclose($verrou);
+            return; // une autre requête applique déjà les migrations
+        }
+
+        try {
+            self::appliquer(Database::getInstance());
+            if (@file_put_contents($marqueur, self::VERSION) === false) {
+                error_log('[MIGRATIONS] storage/ non inscriptible : les vérifications seront refaites à chaque requête.');
+            }
+        } catch (Throwable $e) {
+            error_log('[MIGRATIONS] Échec : ' . $e->getMessage());
+        } finally {
+            if ($verrou) {
+                flock($verrou, LOCK_UN);
+                fclose($verrou);
+            }
+        }
+    }
+
+    private static function appliquer(PDO $pdo): void
+    {
+        self::categorieMembre($pdo);
+        self::originesDepuisAdressesRurales($pdo);
+    }
+
+    private static function colonneExiste(PDO $pdo, string $table, string $colonne): bool
+    {
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c'
+        );
+        $stmt->execute([':t' => $table, ':c' => $colonne]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /** membres.categorie : effectif (défaut), cadre, fondateur, honneur. */
+    private static function categorieMembre(PDO $pdo): void
+    {
+        if (self::colonneExiste($pdo, 'membres', 'categorie')) {
+            return;
+        }
+        $pdo->exec(
+            "ALTER TABLE `membres`
+               ADD COLUMN `categorie` ENUM('effectif','cadre','fondateur','honneur')
+                 NOT NULL DEFAULT 'effectif' COMMENT 'Catégorie du membre' AFTER `province_id`,
+               ADD KEY `idx_membres_categorie` (`categorie`)"
+        );
+    }
+
+    /**
+     * Les champs territoire / secteur / chefferie / groupement / village
+     * décrivaient en réalité l'origine du membre. Pour les membres sans
+     * origine enregistrée, on reprend ces valeurs depuis leur adresse.
+     */
+    private static function originesDepuisAdressesRurales(PDO $pdo): void
+    {
+        $pdo->exec(
+            "INSERT INTO membre_origines
+               (membre_id, pays_id, province_id, territoire_id, secteur_id, chefferie_id,
+                groupement_id, village_id, created_by)
+             SELECT ma.membre_id, 1, t.province_id, ma.territoire_id, ma.secteur_id, ma.chefferie_id,
+                    ma.groupement_id, ma.village_id, ma.created_by
+             FROM membre_adresses ma
+             INNER JOIN territoires t ON t.id = ma.territoire_id
+             WHERE ma.deleted_at IS NULL
+               AND ma.territoire_id IS NOT NULL
+               AND ma.id = (SELECT MIN(ma2.id) FROM membre_adresses ma2
+                            WHERE ma2.membre_id = ma.membre_id AND ma2.deleted_at IS NULL
+                              AND ma2.territoire_id IS NOT NULL)
+               AND NOT EXISTS (SELECT 1 FROM membre_origines mo WHERE mo.membre_id = ma.membre_id)"
+        );
+    }
+}

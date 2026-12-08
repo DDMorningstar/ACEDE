@@ -55,6 +55,25 @@ try {
     $stmt->execute([':id' => $id]);
     $adresses = $stmt->fetchAll();
 
+    // Origine (province d'origine, distincte de la province d'enregistrement)
+    $stmt = $pdo->prepare(
+        'SELECT mo.province_id, mo.territoire_id, mo.secteur_id, mo.chefferie_id,
+                mo.groupement_id, mo.village_id,
+                p.nom AS province_nom, t.nom AS territoire_nom, sec.nom AS secteur_nom,
+                chf.nom AS chefferie_nom, grp.nom AS groupement_nom, vil.nom AS village_nom
+         FROM membre_origines mo
+         LEFT JOIN provinces p ON p.id = mo.province_id
+         LEFT JOIN territoires t ON t.id = mo.territoire_id
+         LEFT JOIN secteurs sec ON sec.id = mo.secteur_id
+         LEFT JOIN chefferies chf ON chf.id = mo.chefferie_id
+         LEFT JOIN groupements grp ON grp.id = mo.groupement_id
+         LEFT JOIN villages vil ON vil.id = mo.village_id
+         WHERE mo.membre_id = :id
+         ORDER BY mo.id DESC LIMIT 1'
+    );
+    $stmt->execute([':id' => $id]);
+    $origine = $stmt->fetch() ?: null;
+
     // Contacts
     $stmt = $pdo->prepare(
         'SELECT id, type, valeur, est_principal FROM membre_contacts
@@ -133,6 +152,7 @@ try {
     Response::success('Fiche chargée', [
         'membre'     => $membre,
         'adresses'   => $adresses,
+        'origine'    => $origine,
         'contacts'   => $contacts,
         'profession' => $profession,
         'etudes'     => $etudes,

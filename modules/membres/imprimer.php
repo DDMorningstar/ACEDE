@@ -67,6 +67,34 @@ $stmt = $pdo->prepare(
 $stmt->execute([':id' => $id]);
 $adresses = $stmt->fetchAll();
 
+// Origine du membre (province d'origine, distincte de la province d'enregistrement)
+$stmt = $pdo->prepare(
+    'SELECT p.nom AS province_nom, t.nom AS territoire_nom, sec.nom AS secteur_nom,
+            chf.nom AS chefferie_nom, grp.nom AS groupement_nom, vil.nom AS village_nom
+     FROM membre_origines mo
+     LEFT JOIN provinces p ON p.id = mo.province_id
+     LEFT JOIN territoires t ON t.id = mo.territoire_id
+     LEFT JOIN secteurs sec ON sec.id = mo.secteur_id
+     LEFT JOIN chefferies chf ON chf.id = mo.chefferie_id
+     LEFT JOIN groupements grp ON grp.id = mo.groupement_id
+     LEFT JOIN villages vil ON vil.id = mo.village_id
+     WHERE mo.membre_id = :id
+     ORDER BY mo.id DESC LIMIT 1'
+);
+$stmt->execute([':id' => $id]);
+$origine = $stmt->fetch() ?: null;
+
+// Structure du parti où le membre est affecté (affectation en cours)
+$stmt = $pdo->prepare(
+    'SELECT s.nom FROM affectations_politiques ap
+     INNER JOIN structures_parti s ON s.id = ap.structure_id AND s.deleted_at IS NULL
+     WHERE ap.membre_id = :id AND ap.deleted_at IS NULL
+       AND (ap.date_fin IS NULL OR ap.date_fin >= CURDATE())
+     ORDER BY ap.date_debut DESC, ap.id DESC LIMIT 1'
+);
+$stmt->execute([':id' => $id]);
+$structureAffectation = (string) ($stmt->fetchColumn() ?: '');
+
 $stmt = $pdo->prepare(
     'SELECT type, valeur, est_principal FROM membre_contacts
      WHERE membre_id = :id AND deleted_at IS NULL ORDER BY est_principal DESC, id ASC'
@@ -618,7 +646,7 @@ $retour = route('membres');
                 <div class="identite-org">
                     <div class="pays"><?= e($pays) ?></div>
                     <p class="nom-long"><?= e($nomParti) ?></p>
-                    <div class="nom-court"><?= e($sigle) ?></div>
+                    <div class="nom-court"><?= e($sigle . ($structureAffectation !== '' ? ' - ' . $structureAffectation : '')) ?></div>
                 </div>
                 <div class="logo-wrap">
                     <?php if ($logoUrl): ?>
@@ -675,12 +703,16 @@ $retour = route('membres');
                     </div>
                     <div class="numeros">
                         <div>
-                            <span>N° national</span>
-                            <strong><?= e($membre['numero_national'] ?: '—') ?></strong>
-                        </div>
-                        <div>
-                            <span>N° provincial</span>
-                            <strong><?= e($membre['numero_provincial'] ?: '—') ?></strong>
+                            <?php if (!empty($membre['numero_national'])): ?>
+                                <span>N° national</span>
+                                <strong><?= e($membre['numero_national']) ?></strong>
+                            <?php elseif (!empty($membre['numero_provincial'])): ?>
+                                <span>N° provincial</span>
+                                <strong><?= e($membre['numero_provincial']) ?></strong>
+                            <?php else: ?>
+                                <span>N° membre</span>
+                                <strong>—</strong>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -750,12 +782,16 @@ $retour = route('membres');
                 </section>
 
                 <section class="section full">
-                    <h3>Adresse</h3>
+                    <h3>Adresse &amp; origine</h3>
                     <div class="champs">
+                        <div class="champ wide">
+                            <div class="l">Origine</div>
+                            <div class="v"><?= e($origine ? fiche_adresse_lisible($origine) : '—') ?></div>
+                        </div>
                         <?php if ($adresses): ?>
                             <?php foreach ($adresses as $i => $a): ?>
                                 <div class="champ wide">
-                                    <div class="l"><?= !empty($a['est_principale']) ? 'Adresse principale' : ('Adresse ' . ($i + 1)) ?></div>
+                                    <div class="l"><?= !empty($a['est_principale']) ? 'Adresse de résidence' : ('Adresse ' . ($i + 1)) ?></div>
                                     <div class="v"><?= e(fiche_adresse_lisible($a)) ?></div>
                                 </div>
                             <?php endforeach; ?>

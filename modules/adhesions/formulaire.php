@@ -97,14 +97,6 @@ require TEMPLATES_PATH . '/header.php';
                         </select>
                     </div>
                     <div class="col-12 col-md-4">
-                        <label class="form-label">Pays de nationalité</label>
-                        <select class="form-select" name="pays_id">
-                            <?php foreach ($paysListe as $pays): ?>
-                                <option value="<?= (int) $pays['id'] ?>"><?= e($pays['nom']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-4">
                         <label class="form-label">Nationalité</label>
                         <input type="text" class="form-control" name="nationalite" maxlength="80" value="Congolaise">
                     </div>
@@ -133,7 +125,48 @@ require TEMPLATES_PATH . '/header.php';
             </div>
         </div>
 
+        <!-- Origine (indépendante de la province d'enregistrement et de la résidence) -->
+        <hr class="formulaire-separateur">
+        <div class="d-flex align-items-baseline gap-2 mb-2">
+            <h3 class="h6 fw-semibold mb-0">Origine</h3>
+            <span class="text-muted small">Province et entité d'origine, qui peuvent différer de la province d'enregistrement</span>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label class="form-label">Province d'origine</label>
+                <select class="form-select" id="champOrigineProvince">
+                    <option value="">—</option>
+                    <?php foreach ($provinces as $prov): ?>
+                        <option value="<?= (int) $prov['id'] ?>"><?= e($prov['nom']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label">Territoire</label>
+                <select class="form-select" id="champTerritoire"><option value="">—</option></select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label">Secteur / Chefferie</label>
+                <select class="form-select" id="champSecteurChefferie"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label">Groupement</label>
+                <select class="form-select" id="champGroupement"><option value="">—</option></select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label">Village</label>
+                <select class="form-select" id="champVillage"><option value="">—</option></select>
+            </div>
+        </div>
+
         <!-- Champs masqués (conservés pour réactivation) -->
+        <div class="d-none" data-champ-masque="pays_id">
+            <select class="form-select" name="pays_id">
+                <?php foreach ($paysListe as $pays): ?>
+                    <option value="<?= (int) $pays['id'] ?>" <?= (int) $pays['id'] === 1 ? 'selected' : '' ?>><?= e($pays['nom']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
         <div class="d-none" data-champ-masque="nombre_enfants">
             <input type="number" class="form-control" name="nombre_enfants" min="0" max="50" value="">
         </div>
@@ -156,23 +189,8 @@ require TEMPLATES_PATH . '/header.php';
             <span class="formulaire-etape">2</span>
             <div>
                 <h2 class="h6 fw-semibold mb-0">Adresse de résidence</h2>
-                <p class="text-muted small mb-0">Choisissez le milieu, puis précisez le lieu</p>
+                <p class="text-muted small mb-0">Lieu où le membre habite actuellement, dans la province d'enregistrement</p>
             </div>
-        </div>
-
-        <div class="milieu-switch mb-3" role="group" aria-label="Milieu de résidence">
-            <input type="radio" class="btn-check" name="milieu" id="milieuUrbain" value="urbain" checked>
-            <label class="milieu-option" for="milieuUrbain">
-                <i class="bi bi-buildings"></i>
-                <span>Urbain</span>
-                <small>Ville · commune · quartier</small>
-            </label>
-            <input type="radio" class="btn-check" name="milieu" id="milieuRural" value="rural">
-            <label class="milieu-option" for="milieuRural">
-                <i class="bi bi-tree"></i>
-                <span>Rural</span>
-                <small>Territoire · secteur / chefferie</small>
-            </label>
         </div>
 
         <div class="row g-3" id="blocUrbain">
@@ -187,25 +205,6 @@ require TEMPLATES_PATH . '/header.php';
             <div class="col-6 col-md-4">
                 <label class="form-label">Quartier</label>
                 <select class="form-select" id="champQuartier"><option value="">—</option></select>
-            </div>
-        </div>
-
-        <div class="row g-3 d-none" id="blocRural">
-            <div class="col-12 col-md-6">
-                <label class="form-label">Territoire</label>
-                <select class="form-select" id="champTerritoire"><option value="">—</option></select>
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label">Secteur / Chefferie</label>
-                <select class="form-select" id="champSecteurChefferie"><option value="">—</option></select>
-            </div>
-            <div class="col-6 col-md-6">
-                <label class="form-label">Groupement</label>
-                <select class="form-select" id="champGroupement"><option value="">—</option></select>
-            </div>
-            <div class="col-6 col-md-6">
-                <label class="form-label">Village</label>
-                <select class="form-select" id="champVillage"><option value="">—</option></select>
             </div>
         </div>
 
@@ -365,18 +364,7 @@ ob_start();
     var selSecteurChefferie = document.getElementById('champSecteurChefferie');
     var selGroupement = document.getElementById('champGroupement');
     var selVillage = document.getElementById('champVillage');
-    var blocUrbain = document.getElementById('blocUrbain');
-    var blocRural = document.getElementById('blocRural');
-
-    function milieuActuel() {
-        return document.getElementById('milieuRural').checked ? 'rural' : 'urbain';
-    }
-
-    function afficherMilieu() {
-        var rural = milieuActuel() === 'rural';
-        blocUrbain.classList.toggle('d-none', rural);
-        blocRural.classList.toggle('d-none', !rural);
-    }
+    var selOrigineProvince = document.getElementById('champOrigineProvince');
 
     // Secteurs ET chefferies d'un territoire, fusionnés dans une seule liste
     // (valeurs préfixées s-/c- pour distinguer les deux tables).
@@ -404,39 +392,43 @@ ob_start();
         });
     }
 
+    // Adresse de résidence : dans la province d'enregistrement
     function surChangementProvince(pre) {
         pre = pre || {};
         var pid = selProvince.value;
-        var preSecChef = pre.secteur_id ? 's-' + pre.secteur_id : (pre.chefferie_id ? 'c-' + pre.chefferie_id : '');
         return Promise.all([
             chargerOptions(selVille, 'villes', 'province_id', pid, pre.ville_id),
-            chargerOptions(selCommune, 'communes', 'province_id', pid, pre.commune_id),
-            chargerOptions(selTerritoire, 'territoires', 'province_id', pid, pre.territoire_id)
+            chargerOptions(selCommune, 'communes', 'province_id', pid, pre.commune_id)
         ]).then(function () {
-            return chargerSecteursChefferies(selTerritoire.value, preSecChef);
-        }).then(function () {
-            var v = selSecteurChefferie.value;
-            var parent = v.indexOf('s-') === 0 ? 'secteur_id' : 'chefferie_id';
-            return Promise.all([
-                chargerOptions(selQuartier, 'quartiers', 'commune_id', selCommune.value, pre.quartier_id),
-                chargerOptions(selGroupement, 'groupements', parent, v.slice(2), pre.groupement_id)
-            ]);
-        }).then(function () {
-            return chargerOptions(selVillage, 'villages', 'groupement_id', selGroupement.value, pre.village_id);
+            return chargerOptions(selQuartier, 'quartiers', 'commune_id', selCommune.value, pre.quartier_id);
         });
     }
 
-    document.getElementById('milieuUrbain').addEventListener('change', afficherMilieu);
-    document.getElementById('milieuRural').addEventListener('change', afficherMilieu);
+    // Origine : province d'origine -> territoire -> secteur/chefferie -> groupement -> village
+    function surChangementOrigine(pre) {
+        pre = pre || {};
+        var preSecChef = pre.secteur_id ? 's-' + pre.secteur_id : (pre.chefferie_id ? 'c-' + pre.chefferie_id : '');
+        return chargerOptions(selTerritoire, 'territoires', 'province_id', selOrigineProvince.value, pre.territoire_id)
+            .then(function () {
+                return chargerSecteursChefferies(selTerritoire.value, preSecChef);
+            }).then(function () {
+                var v = selSecteurChefferie.value;
+                var parent = v.indexOf('s-') === 0 ? 'secteur_id' : 'chefferie_id';
+                return chargerOptions(selGroupement, 'groupements', parent, v.slice(2), pre.groupement_id);
+            }).then(function () {
+                return chargerOptions(selVillage, 'villages', 'groupement_id', selGroupement.value, pre.village_id);
+            });
+    }
 
     selProvince.addEventListener('change', function () { surChangementProvince(); });
+    selOrigineProvince.addEventListener('change', function () { surChangementOrigine(); });
 
-    // Cascade urbaine (commune rattachée à la province ; la ville est indicative)
+    // Cascade de résidence (commune rattachée à la province ; la ville est indicative)
     selCommune.addEventListener('change', function () {
         chargerOptions(selQuartier, 'quartiers', 'commune_id', selCommune.value);
     });
 
-    // Cascade rurale
+    // Cascade de l'origine
     selTerritoire.addEventListener('change', function () {
         chargerSecteursChefferies(selTerritoire.value).then(function () {
             chargerOptions(selGroupement, 'groupements', 'secteur_id', '');
@@ -512,15 +504,18 @@ ob_start();
             }
 
             var a = d.adresses[0] || {};
-            if (a.territoire_id) {
-                document.getElementById('milieuRural').checked = true;
-            }
-            afficherMilieu();
             surChangementProvince({
-                ville_id: a.ville_id, commune_id: a.commune_id, quartier_id: a.quartier_id,
-                territoire_id: a.territoire_id, secteur_id: a.secteur_id, chefferie_id: a.chefferie_id,
-                groupement_id: a.groupement_id, village_id: a.village_id
+                ville_id: a.ville_id, commune_id: a.commune_id, quartier_id: a.quartier_id
             });
+
+            var o = d.origine || {};
+            if (o.province_id) {
+                selOrigineProvince.value = o.province_id;
+                surChangementOrigine({
+                    territoire_id: o.territoire_id, secteur_id: o.secteur_id, chefferie_id: o.chefferie_id,
+                    groupement_id: o.groupement_id, village_id: o.village_id
+                });
+            }
             document.getElementById('champAvenue').value = a.avenue_texte || '';
             document.getElementById('champNumero').value = a.numero || '';
             document.getElementById('champReference').value = a.reference || '';
@@ -553,20 +548,22 @@ ob_start();
     // Envoi du formulaire (multipart pour permettre l'upload de photo)
     // ------------------------------------------------------------------
     function collecter(action) {
-        var rural = milieuActuel() === 'rural';
         var sc = selSecteurChefferie.value;
         var adresse = {
-            ville_id: rural ? '' : selVille.value,
-            commune_id: rural ? '' : selCommune.value,
-            quartier_id: rural ? '' : selQuartier.value,
-            territoire_id: rural ? selTerritoire.value : '',
-            secteur_id: rural && sc.indexOf('s-') === 0 ? sc.slice(2) : '',
-            chefferie_id: rural && sc.indexOf('c-') === 0 ? sc.slice(2) : '',
-            groupement_id: rural ? selGroupement.value : '',
-            village_id: rural ? selVillage.value : '',
+            ville_id: selVille.value,
+            commune_id: selCommune.value,
+            quartier_id: selQuartier.value,
             avenue_texte: document.getElementById('champAvenue').value,
             numero: document.getElementById('champNumero').value,
             reference: document.getElementById('champReference').value
+        };
+        var origine = {
+            province_id: selOrigineProvince.value,
+            territoire_id: selTerritoire.value,
+            secteur_id: sc.indexOf('s-') === 0 ? sc.slice(2) : '',
+            chefferie_id: sc.indexOf('c-') === 0 ? sc.slice(2) : '',
+            groupement_id: selGroupement.value,
+            village_id: selVillage.value
         };
 
         var fd = new FormData();
@@ -583,6 +580,7 @@ ob_start();
         });
         fd.append('province_id', selProvince.value);
         fd.append('adresse', JSON.stringify(adresse));
+        fd.append('origine', JSON.stringify(origine));
 
         var photo = document.getElementById('champPhoto');
         if (photo && photo.files && photo.files[0]) {

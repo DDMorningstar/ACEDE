@@ -160,6 +160,11 @@ spl_autoload_register(function (string $classe): void {
 // Fonctions utilitaires globales
 require_once HELPERS_PATH . '/functions.php';
 
+// Mise à jour automatique du schéma après un déploiement (une fois par version)
+if (PHP_SAPI !== 'cli') {
+    Migrations::executer();
+}
+
 // ---------------------------------------------------------------------------
 // Session PHP sécurisée (cookies httponly + samesite, pas en mode CLI)
 // ---------------------------------------------------------------------------

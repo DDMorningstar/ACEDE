@@ -24,10 +24,12 @@ requirePermission('membres.creer');
 $d = lire_json_requete();
 if (empty($d) && !empty($_POST)) {
     $d = $_POST;
-    if (isset($d['adresse']) && is_string($d['adresse'])) {
-        $decoded = json_decode($d['adresse'], true);
-        if (is_array($decoded)) {
-            $d['adresse'] = $decoded;
+    foreach (['adresse', 'origine'] as $cleJson) {
+        if (isset($d[$cleJson]) && is_string($d[$cleJson])) {
+            $decoded = json_decode($d[$cleJson], true);
+            if (is_array($decoded)) {
+                $d[$cleJson] = $decoded;
+            }
         }
     }
 }
@@ -135,7 +137,7 @@ try {
         $stmt->execute(array_merge($champsMembre, [':id' => $membreId]));
 
         // Remplacement des informations liées (ressaisies intégralement)
-        foreach (['membre_adresses', 'membre_contacts', 'membre_professions', 'membre_etudes', 'membre_parrains'] as $tableLiee) {
+        foreach (['membre_adresses', 'membre_origines', 'membre_contacts', 'membre_professions', 'membre_etudes', 'membre_parrains'] as $tableLiee) {
             $stmt = $pdo->prepare("DELETE FROM `$tableLiee` WHERE membre_id = :id");
             $stmt->execute([':id' => $membreId]);
         }
@@ -157,10 +159,75 @@ try {
     // Informations liées
     // ------------------------------------------------------------------
     // Adresse de résidence
+    // ------------------------------------------------------------------
+    // Origine : province d'origine (distincte de la province
+    // d'enregistrement) -> territoire -> secteur/chefferie -> groupement -> village
+    // ------------------------------------------------------------------
+    $origine = is_array($d['origine'] ?? null) ? $d['origine'] : [];
+    $origineIds = [];
+    foreach (['province_id', 'territoire_id', 'secteur_id', 'chefferie_id', 'groupement_id', 'village_id'] as $champ) {
+        $origineIds[$champ] = (int) ($origine[$champ] ?? 0) ?: null;
+    }
+    if ($origineIds['secteur_id'] && $origineIds['chefferie_id']) {
+        $pdo->rollBack();
+        Response::validation(['origine' => 'Choisissez un secteur ou une chefferie, pas les deux.']);
+    }
+    if (array_filter($origineIds)) {
+        if (!$origineIds['province_id']) {
+            $pdo->rollBack();
+            Response::validation(['origine' => 'Indiquez la province d\'origine.']);
+        }
+        $verifsOrigine = [
+            ['provinces', 'province_id', null, null, 'Province d\'origine inconnue.'],
+            ['territoires', 'territoire_id', 'province_id', $origineIds['province_id'], 'Le territoire n\'appartient pas à la province d\'origine.'],
+            ['secteurs', 'secteur_id', 'territoire_id', $origineIds['territoire_id'], 'Le secteur n\'appartient pas au territoire d\'origine.'],
+            ['chefferies', 'chefferie_id', 'territoire_id', $origineIds['territoire_id'], 'La chefferie n\'appartient pas au territoire d\'origine.'],
+            ['groupements', 'groupement_id', $origineIds['secteur_id'] ? 'secteur_id' : 'chefferie_id',
+             $origineIds['secteur_id'] ?: $origineIds['chefferie_id'], 'Le groupement n\'appartient pas au secteur/à la chefferie d\'origine.'],
+            ['villages', 'village_id', 'groupement_id', $origineIds['groupement_id'], 'Le village n\'appartient pas au groupement d\'origine.'],
+        ];
+        foreach ($verifsOrigine as [$table, $champEnfant, $colonneParent, $parentAttendu, $messageErreur]) {
+            if (!$origineIds[$champEnfant]) {
+                continue;
+            }
+            if ($colonneParent === null) {
+                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `$table` WHERE id = :id");
+                $stmt->execute([':id' => $origineIds[$champEnfant]]);
+            } else {
+                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `$table` WHERE id = :id AND `$colonneParent` = :parent AND deleted_at IS NULL");
+                $stmt->execute([':id' => $origineIds[$champEnfant], ':parent' => (int) $parentAttendu]);
+            }
+            if ((int) $stmt->fetchColumn() === 0) {
+                $pdo->rollBack();
+                Response::validation(['origine' => $messageErreur]);
+            }
+        }
+        $stmt = $pdo->prepare(
+            'INSERT INTO membre_origines
+             (membre_id, pays_id, province_id, territoire_id, secteur_id, chefferie_id, groupement_id, village_id, created_by)
+             VALUES (:mid, 1, :province_id, :territoire_id, :secteur_id, :chefferie_id, :groupement_id, :village_id, :uid)'
+        );
+        $stmt->execute([
+            ':mid'           => $membreId,
+            ':province_id'   => $origineIds['province_id'],
+            ':territoire_id' => $origineIds['territoire_id'],
+            ':secteur_id'    => $origineIds['secteur_id'],
+            ':chefferie_id'  => $origineIds['chefferie_id'],
+            ':groupement_id' => $origineIds['groupement_id'],
+            ':village_id'    => $origineIds['village_id'],
+            ':uid'           => Auth::id(),
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+    // Adresse de résidence (province d'enregistrement : ville, commune, quartier)
+    // ------------------------------------------------------------------
     $adresse = is_array($d['adresse'] ?? null) ? $d['adresse'] : [];
+    // Les champs territoire/secteur/chefferie/groupement/village relèvent de l'origine
+    unset($adresse['territoire_id'], $adresse['secteur_id'], $adresse['chefferie_id'],
+          $adresse['groupement_id'], $adresse['village_id']);
     $aUneAdresse = false;
-    foreach (['ville_id', 'commune_id', 'quartier_id', 'territoire_id', 'secteur_id', 'chefferie_id',
-              'groupement_id', 'village_id', 'avenue_texte', 'numero', 'reference'] as $champ) {
+    foreach (['ville_id', 'commune_id', 'quartier_id', 'avenue_texte', 'numero', 'reference'] as $champ) {
         if (!empty($adresse[$champ])) {
             $aUneAdresse = true;
             break;
