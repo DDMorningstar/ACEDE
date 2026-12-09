@@ -199,7 +199,7 @@ function bloc_fin(): void
             if (el) { el.textContent = n(k[cle]); }
         });
         document.getElementById('sousTitre').textContent = 'Situation générale au ' + d.genere_le
-            + (d.rang ? ' · ' + d.rang.position + 'e province sur ' + d.rang.sur + ' (' + String(d.rang.part_nationale).replace('.', ',') + ' % des membres du pays)' : '');
+            + (d.rang ? ' · ' + d.rang.position + 'e province sur ' + d.rang.sur + ' (' + String(d.rang.part_nationale).replace('.', ',') + ' % des membres rattachés à une province)' : '');
 
         var perf = [
             ['Taux de validation', k.taux_validation == null ? '—' : k.taux_validation + ' %', 'Dossiers validés au national / dossiers traités'],
