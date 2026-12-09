@@ -19,6 +19,7 @@ $elementsMenu = [
     ['validation',   'Validation',          'bi-clipboard-check',   'membres.valider',   route('validation')],
     ['cartes',       'Cartes de membre',    'bi-credit-card-2-front', 'cartes.generer',  route('cartes')],
     ['structures',   'Structures du parti', 'bi-diagram-3',         'structures.voir',   route('structures')],
+    ['affectations', 'Affectations',        'bi-person-badge',      'structures.voir',   route('affectations')],
     ['territoire',   'Territoire',          'bi-geo-alt',           'territoire.voir',   route('territoire')],
     ['utilisateurs', 'Utilisateurs',        'bi-person-gear',       'utilisateurs.voir', route('utilisateurs')],
     // Analyse par province : vue nationale, ou fiche de sa propre province

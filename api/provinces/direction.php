@@ -36,13 +36,14 @@ try {
 
     // Postes nationaux à titulaire unique sans titulaire
     $vacants = $pdo->query(
-        "SELECT f.id, f.nom FROM fonctions_politiques f
-         WHERE f.niveau = 'national' AND f.code NOT LIKE 'membre\\_%'
+        "SELECT f.id, f.code, f.nom FROM fonctions_politiques f
+         WHERE f.niveau = 'national'
            AND NOT EXISTS (SELECT 1 FROM affectations_politiques ap
                            INNER JOIN structures_parti s ON s.id = ap.structure_id AND s.deleted_at IS NULL AND s.province_id IS NULL
                            WHERE ap.fonction_id = f.id AND ap.deleted_at IS NULL AND $enCours)
          ORDER BY f.rang"
     )->fetchAll();
+    $vacants = array_values(array_filter($vacants, fn ($f) => fonction_titulaire_unique($f['code'], $f['nom'])));
 
     // Bureaux provinciaux : fédération et postes clés par province
     $bureaux = [];
@@ -64,8 +65,9 @@ try {
     }
     $postesCles = $pdo->query(
         "SELECT id, code, nom FROM fonctions_politiques
-         WHERE niveau = 'provincial' AND code NOT LIKE 'membre\\_%' ORDER BY rang"
+         WHERE niveau = 'provincial' ORDER BY rang"
     )->fetchAll();
+    $postesCles = array_values(array_filter($postesCles, fn ($f) => fonction_titulaire_unique($f['code'], $f['nom'])));
     $titulaires = [];
     foreach ($pdo->query(
         "SELECT s.province_id, ap.fonction_id, ap.membre_id,

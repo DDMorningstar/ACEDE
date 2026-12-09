@@ -129,6 +129,7 @@ Options -Indexes -MultiViews
     RewriteRule ^cartes/imprimer/([0-9]+)/?$ modules/cartes/imprimer.php?id=$1 [END,QSA]
 
     RewriteRule ^structures/?$ modules/structures/index.php [END,QSA]
+    RewriteRule ^affectations/?$ modules/affectations/index.php [END,QSA]
     RewriteRule ^territoire/?$ modules/territoire/index.php [END,QSA]
     RewriteRule ^utilisateurs/?$ modules/utilisateurs/index.php [END,QSA]
     RewriteRule ^rapports/?$ modules/rapports/index.php [END,QSA]

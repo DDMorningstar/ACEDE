@@ -25,6 +25,7 @@ return [
     'cartes.imprimer'     => '/cartes/imprimer/{id}',
 
     'structures'          => '/structures',
+    'affectations'        => '/affectations',
     'territoire'          => '/territoire',
     'utilisateurs'        => '/utilisateurs',
     'rapports'            => '/rapports',

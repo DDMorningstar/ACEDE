@@ -8,8 +8,27 @@
  *  - fonction « nationale » ⇔ structure nationale ; fonctions provinciales et
  *    locales ⇔ structure rattachée à une province.
  * Une fonction n'a qu'un seul titulaire actif par structure, sauf les
- * fonctions de simple membre (code commençant par « membre_ »).
+ * fonctions ouvertes à plusieurs titulaires (voir fonction_titulaire_unique).
  */
+
+/**
+ * Vrai si le poste n'admet qu'un titulaire à la fois (Président, Secrétaire…).
+ * Plusieurs titulaires : « Membre … », Mobilisateur, Conseiller.
+ */
+function fonction_titulaire_unique(string $code, string $nom): bool
+{
+    return !preg_match('/^(membre|mobilisateur|conseiller)/i', $code)
+        && !preg_match('/^(membre|mobilisateur|conseiller)/iu', $nom);
+}
+
+/** Niveau de fonction attendu pour une structure : national, provincial ou local. */
+function niveau_fonction_structure(?int $provinceId, int $niveauHierarchique): string
+{
+    if ($provinceId === null) {
+        return 'national';
+    }
+    return $niveauHierarchique <= 2 ? 'provincial' : 'local';
+}
 
 /** Structure du parti modifiable par l'utilisateur courant, ou null. */
 function affectation_structure_autorisee(PDO $pdo, int $structureId): ?array

@@ -26,6 +26,7 @@ require TEMPLATES_PATH . '/header.php';
         <p class="sous-titre-page mb-0">Membres des structures nationales et bureaux provinciaux · chaque membre garde sa province d'enregistrement</p>
     </div>
     <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="<?= e(route('affectations')) ?>"><i class="bi bi-diagram-3 me-1"></i>Organigramme des postes</a>
         <?php if (Auth::peut('membres.modifier')): ?>
             <button type="button" class="btn btn-primary btn-sm" id="btnAffecter"><i class="bi bi-person-plus me-1"></i>Affecter un membre</button>
         <?php endif; ?>
