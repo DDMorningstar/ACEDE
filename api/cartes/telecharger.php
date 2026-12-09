@@ -28,6 +28,10 @@ try {
     $pdo = Database::getInstance();
 
     if ($carteId <= 0 && $membreIdParam > 0) {
+        // Portée vérifiée AVANT de créer une carte pour ce membre
+        if (!charger_membre_autorise($pdo, $membreIdParam)) {
+            Response::forbidden('Membre hors de votre portée.');
+        }
         $carte = assurer_carte_membre($pdo, $membreIdParam);
         $carteId = (int) $carte['id'];
     }

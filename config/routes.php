@@ -28,6 +28,8 @@ return [
     'territoire'          => '/territoire',
     'utilisateurs'        => '/utilisateurs',
     'rapports'            => '/rapports',
+    'provinces'           => '/provinces',
+    'provinces.fiche'     => '/provinces/{id}',
     'audit'               => '/audit',
     'parametres'          => '/parametres',
     'profil'              => '/profil',

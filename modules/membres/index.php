@@ -307,6 +307,11 @@ ob_start();
             relancer();
         });
 
+        // Filtres transmis dans l'URL (ex. depuis la fiche d'une province)
+        var parametresUrl = new URLSearchParams(window.location.search);
+        if (selProvince && parametresUrl.get('province_id')) { selProvince.value = parametresUrl.get('province_id'); }
+        if (parametresUrl.get('statut')) { document.getElementById('filtreStatut').value = parametresUrl.get('statut'); }
+
         var btnExporter = document.getElementById('btnExporter');
         if (btnExporter) {
             btnExporter.addEventListener('click', function () {

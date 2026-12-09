@@ -21,6 +21,11 @@ $elementsMenu = [
     ['structures',   'Structures du parti', 'bi-diagram-3',         'structures.voir',   route('structures')],
     ['territoire',   'Territoire',          'bi-geo-alt',           'territoire.voir',   route('territoire')],
     ['utilisateurs', 'Utilisateurs',        'bi-person-gear',       'utilisateurs.voir', route('utilisateurs')],
+    // Analyse par province : vue nationale, ou fiche de sa propre province
+    Auth::estNational()
+        ? ['provinces', 'Provinces',        'bi-map',               'rapports.voir',     route('provinces')]
+        : ['provinces', 'Ma province',      'bi-map',               'rapports.voir',
+           route('provinces.fiche', ['id' => (int) (Auth::utilisateur()['province_id'] ?? 0)])],
     ['rapports',     'Rapports',            'bi-bar-chart-line',    'rapports.voir',     route('rapports')],
     ['audit',        'Journal d\'audit',    'bi-shield-check',      'audit.voir',        route('audit')],
     ['parametres',   'Paramètres',          'bi-gear',              'parametres.voir',   route('parametres')],
