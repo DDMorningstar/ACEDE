@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Drapeau de la République démocratique du Congo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Drapeau de la RÃ©publique dÃ©mocratique du Congo">
   <rect width="900" height="600" fill="#007FFF"/>
   <!-- Bande diagonale jaune / rouge / jaune -->
   <path d="M-40 640 L940 -40" stroke="#F7D618" stroke-width="120" stroke-linecap="square"/>
   <path d="M-40 640 L940 -40" stroke="#CE1021" stroke-width="72" stroke-linecap="square"/>
-  <!-- Étoile jaune (canton) -->
+  <!-- Ã‰toile jaune (canton) -->
   <polygon fill="#F7D618" points="150,70 168.5,126.5 228,126.5 180,161.5 198.5,218 150,183 101.5,218 120,161.5 72,126.5 131.5,126.5"/>
 </svg>
