@@ -109,9 +109,25 @@ require TEMPLATES_PATH . '/header.php';
 
     <div class="contenu-reel d-none">
         <div class="table-responsive">
+            <?php if (Auth::peut('membres.modifier')): ?>
+            <div class="d-none align-items-center flex-wrap gap-2 p-2 mb-2 rounded border bg-light" id="barreGroupee">
+                <span class="small"><strong id="nbSelection">0</strong> membre(s) sélectionné(s)</span>
+                <span class="small text-muted">· Catégorie :</span>
+                <select class="form-select form-select-sm w-auto" id="categorieGroupee" aria-label="Nouvelle catégorie">
+                    <?php foreach (categories_membre() as $code => $libelle): ?>
+                        <option value="<?= e($code) ?>"><?= e($libelle) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAppliquerCategorie"><i class="bi bi-tags me-1"></i>Appliquer</button>
+                <button type="button" class="btn btn-sm btn-link" id="btnDeselectionner">Désélectionner</button>
+            </div>
+            <?php endif; ?>
             <table class="table table-hover align-middle mb-2">
                 <thead>
                     <tr>
+                        <?php if (Auth::peut('membres.modifier')): ?>
+                            <th style="width:32px"><input class="form-check-input" type="checkbox" id="toutSelectionner" aria-label="Sélectionner la page"></th>
+                        <?php endif; ?>
                         <th>N° national / provincial</th>
                         <th>Membre</th>
                         <th>Sexe</th>
@@ -140,6 +156,7 @@ ob_start();
 
     var etat = { page: 1 };
     var peutModifier = <?= Auth::peut('membres.modifier') ? 'true' : 'false' ?>;
+    var CATEGORIES = <?= json_encode(categories_membre(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     var peutSuspendre = <?= Auth::peut('membres.suspendre') ? 'true' : 'false' ?>;
     var peutSupprimer = <?= Auth::peut('membres.supprimer') ? 'true' : 'false' ?>;
     var libellesStatut = App.libellesStatutMembre;
@@ -166,7 +183,7 @@ ob_start();
             var corps = document.getElementById('corpsListe');
 
             if (!rep.data.length) {
-                corps.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Aucun membre trouvé</td></tr>';
+                corps.innerHTML = '<tr><td colspan="' + (peutModifier ? 9 : 8) + '" class="text-center text-muted py-4">Aucun membre trouvé</td></tr>';
             } else {
                 corps.innerHTML = rep.data.map(function (m) {
                     var s = libellesStatut[m.statut] || [m.statut, '#6c757d'];
@@ -213,11 +230,14 @@ ob_start();
                         : '<span class="d-inline-flex align-items-center justify-content-center rounded border text-muted me-2"'
                             + ' style="width:36px;height:42px;"><i class="bi bi-person"></i></span>';
 
+                    var categorie = m.categorie && m.categorie !== 'effectif'
+                        ? '<div class="small text-primary"><i class="bi bi-tag me-1"></i>' + App.esc(CATEGORIES[m.categorie] || m.categorie) + '</div>' : '';
                     return '<tr>'
+                        + (peutModifier ? '<td><input class="form-check-input js-selection" type="checkbox" value="' + (+m.id) + '" aria-label="Sélectionner"></td>' : '')
                         + '<td>' + numeros + '</td>'
                         + '<td><div class="d-flex align-items-center">' + photo
-                        + '<span class="fw-semibold">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' '))
-                        + '</span></div></td>'
+                        + '<div><span class="fw-semibold">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' '))
+                        + '</span>' + categorie + '</div></div></td>'
                         + '<td>' + (m.sexe === 'M' ? 'H' : 'F') + '</td>'
                         + '<td>' + App.esc(m.telephone || '—') + '</td>'
                         + '<td>' + App.esc(m.province || '—') + '</td>'
@@ -230,6 +250,7 @@ ob_start();
 
             App.pagination('#paginationListe', rep.meta, function (p) { etat.page = p; chargerListe(); });
             App.cacherSkeleton('#blocListe');
+            document.dispatchEvent(new CustomEvent('acede:liste-chargee'));
             brancherActions();
         }).catch(function () { /* géré par App.ajax */ });
     }
@@ -308,6 +329,60 @@ ob_start();
             if (selProvince) { selProvince.value = ''; }
             relancer();
         });
+
+        // Sélection multiple + changement groupé de catégorie
+        var barre = document.getElementById('barreGroupee');
+        if (barre) {
+            var selection = function () {
+                return Array.from(document.querySelectorAll('.js-selection:checked')).map(function (c) { return +c.value; });
+            };
+            var majBarre = function () {
+                var nb = selection().length;
+                document.getElementById('nbSelection').textContent = nb;
+                barre.classList.toggle('d-none', nb === 0);
+                barre.classList.toggle('d-flex', nb > 0);
+            };
+            document.getElementById('corpsListe').addEventListener('change', function (e) {
+                if (e.target.classList.contains('js-selection')) { majBarre(); }
+            });
+            document.getElementById('toutSelectionner').addEventListener('change', function () {
+                var coche = this.checked;
+                document.querySelectorAll('.js-selection').forEach(function (c) { c.checked = coche; });
+                majBarre();
+            });
+            document.getElementById('btnDeselectionner').addEventListener('click', function () {
+                document.querySelectorAll('.js-selection').forEach(function (c) { c.checked = false; });
+                document.getElementById('toutSelectionner').checked = false;
+                majBarre();
+            });
+            document.getElementById('btnAppliquerCategorie').addEventListener('click', function () {
+                var ids = selection();
+                var sel = document.getElementById('categorieGroupee');
+                Swal.fire({
+                    icon: 'question',
+                    title: 'Passer ' + ids.length + ' membre(s) en « ' + sel.options[sel.selectedIndex].text + ' » ?',
+                    showCancelButton: true, confirmButtonText: 'Appliquer', cancelButtonText: 'Annuler',
+                    confirmButtonColor: App.couleur('primaire')
+                }).then(function (r) {
+                    if (!r.isConfirmed) { return; }
+                    App.ajax('api/membres/categorie.php', { method: 'POST', data: { membre_ids: ids, categorie: sel.value } })
+                        .then(function (rep) {
+                            App.toast(rep.success ? 'success' : 'error', rep.message);
+                            if (rep.success) {
+                                document.getElementById('toutSelectionner').checked = false;
+                                majBarre();
+                                chargerListe();
+                            }
+                        });
+                });
+            });
+            // La liste est rechargée : la sélection repart de zéro
+            document.addEventListener('acede:liste-chargee', function () {
+                document.getElementById('toutSelectionner').checked = false;
+                majBarre();
+            });
+        }
+        document.addEventListener('acede:membre-modifie', function () { chargerListe(); });
 
         // Filtres transmis dans l'URL (ex. depuis la fiche d'une province)
         var parametresUrl = new URLSearchParams(window.location.search);

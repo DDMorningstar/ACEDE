@@ -85,7 +85,14 @@
             + ligne('État civil', LIBELLES_ETAT_CIVIL[m.etat_civil] || m.etat_civil)
             + ligne('Nationalité', m.nationalite)
             + ligne('Province', m.province_nom)
-            + ligne('Catégorie', m.categorie_libelle)
+            + (d.peut_modifier && d.categories
+                ? '<div class="col-12 col-md-8 mb-2"><div class="small text-muted">Catégorie</div>'
+                  + '<div class="d-flex gap-2 align-items-center"><select class="form-select form-select-sm w-auto js-categorie-fiche" data-membre="' + (+m.id) + '">'
+                  + Object.keys(d.categories).map(function (c) {
+                      return '<option value="' + App.esc(c) + '"' + (c === (m.categorie || 'effectif') ? ' selected' : '') + '>' + App.esc(d.categories[c]) + '</option>';
+                  }).join('')
+                  + '</select><span class="small text-success d-none js-categorie-ok"><i class="bi bi-check-circle"></i> Enregistrée</span></div></div>'
+                : ligne('Catégorie', m.categorie_libelle))
             + '</div>';
 
         if (d.adresses && d.adresses.length) {
@@ -194,6 +201,20 @@
             conteneur.innerHTML = rep.success
                 ? rendre(rep.data)
                 : '<div class="alert alert-danger">' + App.esc(rep.message) + '</div>';
+            // Changement direct de la catégorie depuis la fiche
+            var selCategorie = rep.success ? conteneur.querySelector('.js-categorie-fiche') : null;
+            if (selCategorie) {
+                selCategorie.addEventListener('change', function () {
+                    App.ajax('api/membres/categorie.php', { method: 'POST', data: {
+                        membre_ids: [+selCategorie.dataset.membre], categorie: selCategorie.value
+                    } }).then(function (r) {
+                        App.toast(r.success ? 'success' : 'error', r.message);
+                        var ok = conteneur.querySelector('.js-categorie-ok');
+                        if (ok) { ok.classList.toggle('d-none', !r.success); }
+                        document.dispatchEvent(new CustomEvent('acede:membre-modifie', { detail: { id: +selCategorie.dataset.membre } }));
+                    });
+                });
+            }
             if (rep.success && App.Affectations) {
                 App.Affectations.monter(document.getElementById('ficheAffectations'), id);
             }

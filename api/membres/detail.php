@@ -151,6 +151,8 @@ try {
 
     Response::success('Fiche chargée', [
         'membre'     => $membre,
+        'peut_modifier' => Auth::peut('membres.modifier'),
+        'categories' => categories_membre(),
         'adresses'   => $adresses,
         'origine'    => $origine,
         'contacts'   => $contacts,
