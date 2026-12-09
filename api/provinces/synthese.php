@@ -25,6 +25,14 @@ try {
     $totaux['sans_province'] = (int) $pdo->query(
         'SELECT COUNT(*) FROM membres WHERE deleted_at IS NULL AND province_id IS NULL'
     )->fetchColumn();
+    // dont membres de la direction nationale (affectés à une structure nationale)
+    $totaux['sans_province_direction'] = (int) $pdo->query(
+        "SELECT COUNT(DISTINCT m.id) FROM membres m
+         INNER JOIN affectations_politiques ap ON ap.membre_id = m.id AND ap.deleted_at IS NULL
+           AND (ap.date_fin IS NULL OR ap.date_fin >= CURDATE())
+         INNER JOIN structures_parti s ON s.id = ap.structure_id AND s.deleted_at IS NULL AND s.province_id IS NULL
+         WHERE m.deleted_at IS NULL AND m.province_id IS NULL"
+    )->fetchColumn();
     Response::success('Synthèse chargée', [
         'provinces' => array_values($provinces),
         'totaux' => $totaux,

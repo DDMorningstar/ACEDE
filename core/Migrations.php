@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-09-affectations';
+    private const VERSION = '2026-12-09-direction';
 
     public static function executer(): void
     {
@@ -51,6 +51,40 @@ final class Migrations
         self::categorieMembre($pdo);
         self::originesDepuisAdressesRurales($pdo);
         self::fonctionsGeneriques($pdo);
+        self::retirerPseudoProvinceDirection($pdo);
+    }
+
+    /**
+     * « Direction nationale » avait été créée comme une province pour regrouper
+     * la direction centrale. Elle est remplacée par les affectations aux
+     * structures nationales : on la retire (suppression douce) uniquement si
+     * aucune donnée n'y est rattachée.
+     */
+    private static function retirerPseudoProvinceDirection(PDO $pdo): void
+    {
+        $stmt = $pdo->query(
+            "SELECT id FROM provinces WHERE deleted_at IS NULL AND nom = 'Direction nationale' LIMIT 1"
+        );
+        $id = $stmt->fetchColumn();
+        if ($id === false) {
+            return;
+        }
+        $id = (int) $id;
+        $references = [
+            'membres' => 'province_id', 'utilisateurs' => 'province_id', 'structures_parti' => 'province_id',
+            'adhesions' => 'province_id', 'membre_adresses' => 'province_id', 'membre_origines' => 'province_id',
+            'villes' => 'province_id', 'territoires' => 'province_id', 'communes' => 'province_id',
+        ];
+        foreach ($references as $table => $colonne) {
+            $verif = $pdo->prepare("SELECT COUNT(*) FROM `$table` WHERE `$colonne` = :id");
+            $verif->execute([':id' => $id]);
+            if ((int) $verif->fetchColumn() > 0) {
+                error_log("[MIGRATIONS] « Direction nationale » conservée : des données de $table y sont rattachées.");
+                return;
+            }
+        }
+        $maj = $pdo->prepare("UPDATE provinces SET deleted_at = NOW() WHERE id = :id");
+        $maj->execute([':id' => $id]);
     }
 
     /**

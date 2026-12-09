@@ -65,7 +65,7 @@ require TEMPLATES_PATH . '/header.php';
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <div>
             <h2 class="h6 fw-semibold mb-1"><i class="bi bi-exclamation-diamond me-2 text-warning"></i><span id="titreSansProvince"></span></h2>
-            <p class="text-muted small mb-0">Ces membres n'apparaissent dans aucune province : les comptes provinciaux ne les voient pas et ils échappent aux analyses. Rattachez-les à leur province.</p>
+            <p class="text-muted small mb-0">Ces membres n'apparaissent dans aucune province : les comptes provinciaux ne les voient pas et ils échappent aux analyses. Rattachez chacun à sa province d'enregistrement — un membre de la direction nationale garde sa fonction nationale.</p>
         </div>
         <button type="button" class="btn btn-sm btn-outline-warning" id="btnAfficherSansProvince"><i class="bi bi-list-check me-1"></i>Afficher et rattacher</button>
     </div>
@@ -261,7 +261,9 @@ require TEMPLATES_PATH . '/header.php';
         var bloc = document.getElementById('blocSansProvince');
         bloc.classList.toggle('d-none', nb === 0);
         if (!nb) { return; }
-        document.getElementById('titreSansProvince').textContent = n(nb) + ' membre(s) sans province';
+        var dontDirection = donnees.totaux.sans_province_direction || 0;
+        document.getElementById('titreSansProvince').textContent = n(nb) + ' membre(s) sans province'
+            + (dontDirection ? ' — dont ' + n(dontDirection) + ' de la direction nationale' : '');
         document.getElementById('btnAfficherSansProvince').classList.toggle('d-none', !donnees.peut_rattacher);
         var sel = document.getElementById('provinceCible');
         sel.innerHTML = '<option value="">Choisir la province…</option>' + donnees.provinces_liste.map(function (p) {
