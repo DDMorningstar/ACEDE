@@ -18,10 +18,18 @@ if (!Auth::estNational()) {
 }
 
 try {
-    $provinces = analyse_indicateurs_provinces(Database::getInstance());
+    $pdo = Database::getInstance();
+    $provinces = analyse_indicateurs_provinces($pdo);
+    $totaux = analyse_totaux($provinces);
+    // Membres rattachés à aucune province : invisibles des comptes provinciaux
+    $totaux['sans_province'] = (int) $pdo->query(
+        'SELECT COUNT(*) FROM membres WHERE deleted_at IS NULL AND province_id IS NULL'
+    )->fetchColumn();
     Response::success('Synthèse chargée', [
         'provinces' => array_values($provinces),
-        'totaux' => analyse_totaux($provinces),
+        'totaux' => $totaux,
+        'peut_rattacher' => Auth::peut('membres.modifier'),
+        'provinces_liste' => array_map(fn ($p) => ['id' => $p['id'], 'nom' => $p['nom']], array_values($provinces)),
         'seuil_retard_jours' => ANALYSE_SEUIL_RETARD_JOURS,
         'genere_le' => date('d/m/Y H:i'),
     ]);

@@ -59,6 +59,34 @@ require TEMPLATES_PATH . '/header.php';
     <?php endforeach; ?>
 </div>
 
+<!-- Membres non rattachés à une province -->
+<div class="carte p-3 mb-4 border-start border-4 border-warning d-none" id="blocSansProvince">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div>
+            <h2 class="h6 fw-semibold mb-1"><i class="bi bi-exclamation-diamond me-2 text-warning"></i><span id="titreSansProvince"></span></h2>
+            <p class="text-muted small mb-0">Ces membres n'apparaissent dans aucune province : les comptes provinciaux ne les voient pas et ils échappent aux analyses. Rattachez-les à leur province.</p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-warning" id="btnAfficherSansProvince"><i class="bi bi-list-check me-1"></i>Afficher et rattacher</button>
+    </div>
+    <div class="d-none" id="zoneSansProvince">
+        <div class="d-flex flex-wrap align-items-center gap-2 my-3" id="barreRattachement">
+            <span class="small"><strong id="nbSelection">0</strong> sélectionné(s)</span>
+            <select class="form-select form-select-sm w-auto" id="provinceCible" aria-label="Province de rattachement"><option value="">Choisir la province…</option></select>
+            <button type="button" class="btn btn-sm btn-warning" id="btnRattacher" disabled><i class="bi bi-box-arrow-in-right me-1"></i>Rattacher</button>
+        </div>
+        <div class="table-responsive" style="max-height: 420px;">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="sticky-top bg-white"><tr>
+                    <th style="width:32px"><input class="form-check-input" type="checkbox" id="toutSelectionner" aria-label="Tout sélectionner"></th>
+                    <th>N° national</th><th>Membre</th><th>Sexe</th><th>Téléphone</th><th>Statut</th>
+                </tr></thead>
+                <tbody id="corpsSansProvince"></tbody>
+            </table>
+        </div>
+        <p class="text-muted small mt-2 mb-0" id="noteSansProvince"></p>
+    </div>
+</div>
+
 <!-- Graphique de comparaison -->
 <div class="carte p-3 mb-4" id="blocGraphique">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -216,12 +244,93 @@ require TEMPLATES_PATH . '/header.php';
             document.getElementById('seuilRetard').textContent = donnees.seuil_retard_jours;
             document.getElementById('horodatage').textContent = 'Données du ' + donnees.genere_le;
             App.cacherSkeleton('#blocTotaux');
+            afficherBlocSansProvince();
             dessinerGraphique();
             App.cacherSkeleton('#blocGraphique');
             dessinerTableau();
             App.cacherSkeleton('#blocTableau');
         });
     }
+
+    // ------------------------------------------------------------------
+    // Membres non rattachés : sélection + rattachement à une province
+    // ------------------------------------------------------------------
+    function afficherBlocSansProvince() {
+        var nb = donnees.totaux.sans_province || 0;
+        var bloc = document.getElementById('blocSansProvince');
+        bloc.classList.toggle('d-none', nb === 0);
+        if (!nb) { return; }
+        document.getElementById('titreSansProvince').textContent = n(nb) + ' membre(s) sans province';
+        document.getElementById('btnAfficherSansProvince').classList.toggle('d-none', !donnees.peut_rattacher);
+        var sel = document.getElementById('provinceCible');
+        sel.innerHTML = '<option value="">Choisir la province…</option>' + donnees.provinces_liste.map(function (p) {
+            return '<option value="' + p.id + '">' + App.esc(p.nom) + '</option>';
+        }).join('');
+        if (!document.getElementById('zoneSansProvince').classList.contains('d-none')) { chargerSansProvince(); }
+    }
+
+    function selectionnes() {
+        return Array.from(document.querySelectorAll('.choix-membre:checked')).map(function (c) { return +c.value; });
+    }
+
+    function majSelection() {
+        var nb = selectionnes().length;
+        document.getElementById('nbSelection').textContent = nb;
+        document.getElementById('btnRattacher').disabled = !nb || !document.getElementById('provinceCible').value;
+    }
+
+    function chargerSansProvince() {
+        App.ajax('api/membres/liste.php?province_id=aucune&par_page=100').then(function (rep) {
+            if (!rep.success) { App.toast('error', rep.message); return; }
+            var libStatut = { en_cours: 'En cours', actif: 'Actif', suspendu: 'Suspendu', radie: 'Radié', decede: 'Décédé', archive: 'Archivé' };
+            document.getElementById('corpsSansProvince').innerHTML = rep.data.map(function (m) {
+                var nom = [m.nom, m.postnom, m.prenom].filter(Boolean).join(' ');
+                return '<tr><td><input class="form-check-input choix-membre" type="checkbox" value="' + (+m.id) + '" aria-label="Sélectionner ' + App.esc(nom) + '"></td>'
+                    + '<td>' + App.esc(m.numero_national || '—') + '</td><td class="fw-semibold">' + App.esc(nom) + '</td>'
+                    + '<td>' + App.esc(m.sexe || '') + '</td><td>' + App.esc(m.telephone || '—') + '</td>'
+                    + '<td>' + App.esc(libStatut[m.statut] || m.statut) + '</td></tr>';
+            }).join('');
+            var total = rep.meta && rep.meta.total ? rep.meta.total : rep.data.length;
+            document.getElementById('noteSansProvince').textContent = total > rep.data.length
+                ? 'Affichage des ' + rep.data.length + ' premiers sur ' + total + ' : la liste se recharge après chaque rattachement.' : '';
+            document.getElementById('toutSelectionner').checked = false;
+            majSelection();
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('btnAfficherSansProvince').addEventListener('click', function () {
+            document.getElementById('zoneSansProvince').classList.remove('d-none');
+            this.classList.add('d-none');
+            chargerSansProvince();
+        });
+        document.getElementById('corpsSansProvince').addEventListener('change', majSelection);
+        document.getElementById('provinceCible').addEventListener('change', majSelection);
+        document.getElementById('toutSelectionner').addEventListener('change', function () {
+            var coche = this.checked;
+            document.querySelectorAll('.choix-membre').forEach(function (c) { c.checked = coche; });
+            majSelection();
+        });
+        document.getElementById('btnRattacher').addEventListener('click', function () {
+            var ids = selectionnes();
+            var sel = document.getElementById('provinceCible');
+            var nomProvince = sel.options[sel.selectedIndex].text;
+            Swal.fire({
+                icon: 'question',
+                title: 'Rattacher ' + ids.length + ' membre(s) à ' + nomProvince + ' ?',
+                text: 'Ils seront visibles par les comptes de cette province, et leurs dossiers d\'adhésion suivront. Vous pourrez les rattacher ailleurs plus tard si besoin.',
+                showCancelButton: true, confirmButtonText: 'Rattacher', cancelButtonText: 'Annuler',
+                confirmButtonColor: App.couleur('primaire')
+            }).then(function (r) {
+                if (!r.isConfirmed) { return; }
+                App.ajax('api/membres/rattacher_province.php', { method: 'POST', data: { membre_ids: ids, province_id: +sel.value } })
+                    .then(function (rep) {
+                        App.toast(rep.success ? 'success' : 'error', rep.message);
+                        if (rep.success) { charger(); }
+                    });
+            });
+        });
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
         charger();

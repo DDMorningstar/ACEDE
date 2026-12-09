@@ -78,6 +78,7 @@ require TEMPLATES_PATH . '/header.php';
                 <label class="form-label small mb-1">Province</label>
                 <select class="form-select form-select-sm" id="filtreProvince">
                     <option value="">Toutes</option>
+                    <option value="aucune">— Sans province —</option>
                     <?php foreach ($provinces as $p): ?>
                         <option value="<?= (int) $p['id'] ?>"><?= e($p['nom']) ?></option>
                     <?php endforeach; ?>

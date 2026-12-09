@@ -27,6 +27,9 @@ try {
     if ($provinceSession !== null) {
         $conditions[] = 'm.province_id = :province_session';
         $params[':province_session'] = $provinceSession;
+    } elseif (($_GET['province_id'] ?? '') === 'aucune') {
+        // Membres non rattachés à une province (outil de mise en ordre national)
+        $conditions[] = 'm.province_id IS NULL';
     } elseif (!empty($_GET['province_id'])) {
         // Filtre facultatif offert aux comptes nationaux
         $conditions[] = 'm.province_id = :province_filtre';

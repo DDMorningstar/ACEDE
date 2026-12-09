@@ -20,6 +20,8 @@ try {
     if ($provinceSession !== null) {
         $conditions[] = 'm.province_id = :province_session';
         $params[':province_session'] = $provinceSession;
+    } elseif (($_GET['province_id'] ?? '') === 'aucune') {
+        $conditions[] = 'm.province_id IS NULL';
     } elseif (!empty($_GET['province_id'])) {
         $conditions[] = 'm.province_id = :province_filtre';
         $params[':province_filtre'] = (int) $_GET['province_id'];
