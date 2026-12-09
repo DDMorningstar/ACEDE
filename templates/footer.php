@@ -24,7 +24,7 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/fr.js"></script>
 
 <!-- Application ACEDE -->
-<script src="<?= e(BASE_URL) ?>/assets/js/app.js"></script>
+<script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
 
 <?php if (!empty($scriptsSupplementaires)) { echo $scriptsSupplementaires; } ?>
 </body>

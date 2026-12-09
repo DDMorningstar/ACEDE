@@ -53,6 +53,20 @@ function valider_requis(array $donnees, array $champs): array
 }
 
 /**
+ * URL d'un fichier statique (CSS/JS) avec sa date de modification en
+ * paramètre : chaque déploiement change l'URL, ce qui oblige les
+ * navigateurs à recharger le fichier au lieu de garder l'ancien en cache
+ * (le serveur autorise 7 jours de cache sur les assets).
+ */
+function asset_url(string $chemin): string
+{
+    $chemin = ltrim($chemin, '/');
+    $absolu = ROOT_PATH . '/' . $chemin;
+    $version = is_file($absolu) ? (string) filemtime($absolu) : '0';
+    return BASE_URL . '/' . $chemin . '?v=' . $version;
+}
+
+/**
  * Catégories de membre (code stocké en base => libellé affiché).
  * Toute nouvelle catégorie doit aussi être ajoutée à l'ENUM membres.categorie.
  */

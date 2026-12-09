@@ -67,7 +67,7 @@ require TEMPLATES_PATH . '/header.php';
 <?php
 ob_start();
 ?>
-<script src="<?= e(BASE_URL) ?>/assets/js/fiche-membre.js"></script>
+<script src="<?= e(asset_url('assets/js/fiche-membre.js')) ?>"></script>
 <script>
 (function () {
     'use strict';

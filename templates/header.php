@@ -34,7 +34,7 @@ $utilisateurConnecte = Auth::utilisateur();
     <link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
 
     <!-- Thème ACEDE -->
-    <link href="<?= e(BASE_URL) ?>/assets/css/app.css" rel="stylesheet">
+    <link href="<?= e(asset_url('assets/css/app.css')) ?>" rel="stylesheet">
 
     <!-- Couleurs des paramètres (après app.css pour l'emporter sur les défauts) -->
     <?= branding_styles() ?>
