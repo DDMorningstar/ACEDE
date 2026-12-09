@@ -30,6 +30,7 @@ return [
     'rapports'            => '/rapports',
     'provinces'           => '/provinces',
     'provinces.fiche'     => '/provinces/{id}',
+    'provinces.direction' => '/provinces/direction-nationale',
     'audit'               => '/audit',
     'parametres'          => '/parametres',
     'profil'              => '/profil',

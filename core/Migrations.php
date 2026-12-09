@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-08-origines';
+    private const VERSION = '2026-12-09-affectations';
 
     public static function executer(): void
     {
@@ -50,6 +50,20 @@ final class Migrations
     {
         self::categorieMembre($pdo);
         self::originesDepuisAdressesRurales($pdo);
+        self::fonctionsGeneriques($pdo);
+    }
+
+    /**
+     * Fonctions de simple membre d'une structure (plusieurs titulaires possibles),
+     * pour affecter les membres de la direction nationale et des bureaux fédéraux.
+     */
+    private static function fonctionsGeneriques(PDO $pdo): void
+    {
+        $pdo->exec(
+            "INSERT IGNORE INTO fonctions_politiques (code, nom, niveau, rang, description) VALUES
+             ('membre_comite_national', 'Membre du Comité national', 'national', 9, 'Membre de la direction nationale sans poste particulier'),
+             ('membre_bureau_federal', 'Membre du bureau fédéral', 'provincial', 19, 'Membre du bureau d\'une fédération provinciale')"
+        );
     }
 
     private static function colonneExiste(PDO $pdo, string $table, string $colonne): bool

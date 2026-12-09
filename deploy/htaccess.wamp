@@ -85,6 +85,7 @@ Options -Indexes -MultiViews
     RewriteRule ^utilisateurs/?$ modules/utilisateurs/index.php [END,QSA]
     RewriteRule ^rapports/?$ modules/rapports/index.php [END,QSA]
     RewriteRule ^provinces/?$ modules/provinces/index.php [END,QSA]
+    RewriteRule ^provinces/direction-nationale/?$ modules/provinces/direction.php [END,QSA]
     RewriteRule ^provinces/([0-9]+)/?$ modules/provinces/fiche.php?id=$1 [END,QSA]
     RewriteRule ^audit/?$ modules/audit/index.php [END,QSA]
     RewriteRule ^parametres/?$ modules/parametres/index.php [END,QSA]

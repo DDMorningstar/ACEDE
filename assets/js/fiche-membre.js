@@ -159,6 +159,9 @@
             }
         }
 
+        // Fonctions dans le parti (chargées à part par affectations.js)
+        html += '<div class="mt-3" id="ficheAffectations"></div>';
+
         if (d.carte) {
             html += '<h6 class="border-bottom pb-1 mt-3">Carte de membre</h6><div class="row">'
                 + ligne('N° carte', d.carte.numero_carte)
@@ -191,6 +194,9 @@
             conteneur.innerHTML = rep.success
                 ? rendre(rep.data)
                 : '<div class="alert alert-danger">' + App.esc(rep.message) + '</div>';
+            if (rep.success && App.Affectations) {
+                App.Affectations.monter(document.getElementById('ficheAffectations'), id);
+            }
             if (btnPrint && rep.success) {
                 btnPrint.href = App.baseUrl + '/membres/imprimer/' + encodeURIComponent(id);
                 btnPrint.classList.remove('disabled');

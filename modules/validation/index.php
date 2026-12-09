@@ -83,6 +83,7 @@ require TEMPLATES_PATH . '/header.php';
 ob_start();
 ?>
 <script src="<?= e(asset_url('assets/js/fiche-membre.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/affectations.js')) ?>"></script>
 <script>
 (function () {
     'use strict';

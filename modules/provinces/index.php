@@ -26,6 +26,7 @@ require TEMPLATES_PATH . '/header.php';
     </div>
     <div class="d-flex gap-2">
         <span class="text-muted small align-self-center" id="horodatage"></span>
+        <a class="btn btn-outline-primary btn-sm" href="<?= e(route('provinces.direction')) ?>"><i class="bi bi-bank me-1"></i>Direction nationale</a>
         <button type="button" class="btn btn-primary btn-sm" id="btnActualiser">
             <i class="bi bi-arrow-clockwise me-1"></i>Actualiser
         </button>
