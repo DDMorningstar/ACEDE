@@ -40,7 +40,7 @@ if ($logoParti && is_file(ROOT_PATH . '/' . ltrim((string) $logoParti, '/'))) {
     $logoUrl = BASE_URL . '/' . ltrim((string) $logoParti, '/') . '?v=' . filemtime($logoAbs);
 }
 
-$drapeauUrl = BASE_URL . '/assets/img/drapeau-rdc.svg';
+$drapeauUrl = asset_url('assets/img/drapeau-rdc.svg');
 
 $stmt = $pdo->prepare('SELECT nom FROM provinces WHERE id = :id');
 $stmt->execute([':id' => $membre['province_id']]);
