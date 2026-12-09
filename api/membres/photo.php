@@ -21,25 +21,36 @@ if ($id <= 0) {
 }
 
 $membre = charger_membre_autorise(Database::getInstance(), $id);
-$photo = (string) ($membre['photo'] ?? '');
 
-// Seuls les fichiers produits par l'application sont servis
-if ($photo === '' || !preg_match('#^uploads/membres/membre_\d+_[\w.]+\.(jpg|png|webp)$#', $photo, $m)) {
+// Chemin enregistré en base, quelle que soit sa forme historique :
+// « uploads/membres/x.jpg », « /uploads/membres/x.jpg », « membres/x.jpg »,
+// URL complète… On ne garde que le nom du fichier, cherché dans
+// uploads/membres (aucune remontée de dossier possible).
+$photo = str_replace('\\', '/', (string) ($membre['photo'] ?? ''));
+$photo = (string) parse_url($photo, PHP_URL_PATH);
+$nomFichier = basename($photo);
+if ($nomFichier === '' || $nomFichier === '.' || $nomFichier === '..' || $nomFichier[0] === '.') {
     http_response_code(404);
     exit;
 }
-$absolu = ROOT_PATH . '/' . $photo;
+$absolu = UPLOADS_PATH . '/membres/' . $nomFichier;
 if (!is_file($absolu)) {
+    error_log('[API membres/photo] Fichier introuvable pour le membre ' . $id . ' : ' . $photo);
     http_response_code(404);
     exit;
 }
 
-$types = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+// Type réel du fichier (et non l'extension) : seules les images sont servies
+$mime = (new finfo(FILEINFO_MIME_TYPE))->file($absolu) ?: '';
+if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+    http_response_code(404);
+    exit;
+}
 
 while (ob_get_level() > 0) {
     ob_end_clean();
 }
-header('Content-Type: ' . $types[$m[1]]);
+header('Content-Type: ' . $mime);
 header('Content-Length: ' . filesize($absolu));
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, max-age=300');
