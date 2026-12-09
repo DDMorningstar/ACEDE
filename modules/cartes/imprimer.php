@@ -74,6 +74,7 @@ try {
         'numero_court' => $numeroCourt,
         'nom_complet' => $nomComplet,
         'fonction' => mb_strtoupper($fonction, 'UTF-8'),
+        'categorie' => carte_categorie_membre($pdo, (int) $carte['mid']),
         'province' => mb_strtoupper((string) ($carte['province_nom'] ?? '—'), 'UTF-8'),
         'date_adhesion' => $dateAdhesion,
         'photo' => $carte['photo'] ?? null,

@@ -67,6 +67,59 @@ function carte_texte_centre($img, float $size, int $y, $couleur, string $font, s
 }
 
 /**
+ * Bandeau « catégorie du membre » posé à cheval sur le bas de la photo :
+ * pilule bleue à bord doré, texte blanc centré (taille réduite si besoin).
+ * @param resource|\GdImage $img
+ */
+function carte_bandeau_categorie($img, string $texte, int $photoX, int $photoBas, int $photoW, string $font): void
+{
+    $hauteur = 58;
+    $bord = 4;
+    $taille = 22;
+    $largeurMax = $photoW - 40;
+
+    $box = imagettfbbox($taille, 0, $font, $texte);
+    $tw = (int) abs($box[2] - $box[0]);
+    while ($taille > 13 && $tw > $largeurMax - 60) {
+        $taille -= 1;
+        $box = imagettfbbox($taille, 0, $font, $texte);
+        $tw = (int) abs($box[2] - $box[0]);
+    }
+    $largeur = min($largeurMax, max(220, $tw + 70));
+    $x = (int) ($photoX + ($photoW - $largeur) / 2);
+    $y = $photoBas - 34;
+
+    $pilule = function (int $px, int $py, int $pw, int $ph, $couleur) use ($img): void {
+        $r = (int) floor($ph / 2);
+        imagefilledrectangle($img, $px + $r, $py, $px + $pw - $r, $py + $ph, $couleur);
+        imagefilledellipse($img, $px + $r, $py + $r, $ph, $ph, $couleur);
+        imagefilledellipse($img, $px + $pw - $r, $py + $r, $ph, $ph, $couleur);
+    };
+    $pilule($x, $y, $largeur, $hauteur, imagecolorallocate($img, 212, 175, 55));
+    $pilule($x + $bord, $y + $bord, $largeur - 2 * $bord, $hauteur - 2 * $bord, imagecolorallocate($img, 13, 71, 161));
+
+    $th = (int) abs($box[7] - $box[1]);
+    $tx = (int) ($x + ($largeur - $tw) / 2 - $box[0]);
+    $ty = (int) ($y + ($hauteur + $th) / 2 - 2);
+    imagettftext($img, $taille, 0, $tx, $ty, imagecolorallocate($img, 255, 255, 255), $font, $texte);
+}
+
+/**
+ * Libellé de la catégorie d'un membre pour la carte. Lecture protégée :
+ * « Membre effectif » si la colonne n'existe pas encore ou en cas d'erreur.
+ */
+function carte_categorie_membre(PDO $pdo, int $membreId): string
+{
+    try {
+        $stmt = $pdo->prepare('SELECT categorie FROM membres WHERE id = :id');
+        $stmt->execute([':id' => $membreId]);
+        return libelle_categorie_membre($stmt->fetchColumn() ?: null);
+    } catch (Throwable $e) {
+        return libelle_categorie_membre(null);
+    }
+}
+
+/**
  * Applique des coins arrondis (alpha) sur les 4 côtés.
  * @param resource|\GdImage $img
  * @return resource|\GdImage
@@ -267,7 +320,7 @@ function assurer_carte_membre(PDO $pdo, int $membreId): array
 
 /**
  * @param array $donnees cles: numero_court, nom_complet, fonction, province, date_adhesion,
- *                       photo, url_verification, membre_id, carte_id
+ *                       photo, url_verification, membre_id, carte_id, categorie (optionnelle)
  * @return array{dossier:string,recto:string,verso:string,zip:string,file_base:string}
  */
 function generer_fichiers_carte_membre(array $donnees): array
@@ -361,6 +414,12 @@ function generer_fichiers_carte_membre(array $donnees): array
             }
         }
         imagedestroy($photoFixe);
+    }
+
+    // --- CATÉGORIE (bandeau sur le bas de la photo) ---
+    $categorie = mb_strtoupper(trim((string) ($donnees['categorie'] ?? '')), 'UTF-8');
+    if ($categorie !== '') {
+        carte_bandeau_categorie($recto, $categorie, $photoX, $photoY + $photoH, $photoW, $fontBold);
     }
 
     // --- NOM COMPLET (aligné au début, pas centré) ---
