@@ -56,9 +56,9 @@ $sigleParti = (string) (param_systeme('sigle_parti', 'ACEDE') ?: 'ACEDE');
     <div class="sidebar-section-titre">Navigation</div>
 
     <nav class="nav flex-column pb-4">
-        <?php foreach ($elementsMenu as [$id, $libelle, $icone, $permission, $url]): ?>
+        <?php foreach ($elementsMenu as [$idMenu, $libelle, $icone, $permission, $url]): ?>
             <?php if ($permission !== null && !Auth::peut($permission)) { continue; } ?>
-            <a class="nav-link<?= $pageActive === $id ? ' active' : '' ?><?= $url === null ? ' js-phase-future' : '' ?>"
+            <a class="nav-link<?= $pageActive === $idMenu ? ' active' : '' ?><?= $url === null ? ' js-phase-future' : '' ?>"
                href="<?= $url !== null ? e($url) : '#' ?>"
                title="<?= e($libelle) ?>">
                 <i class="bi <?= e($icone) ?>"></i>

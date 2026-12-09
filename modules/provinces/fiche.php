@@ -12,13 +12,13 @@ requirePermission('rapports.voir');
 
 $pdo = Database::getInstance();
 $provinceSession = provinceAutorisee();
-$id = (int) ($_GET['id'] ?? 0);
-if ($provinceSession !== null && $id !== $provinceSession) {
+$idProvince = (int) ($_GET['id'] ?? 0); // ne pas nommer $id : la barre latérale l'écrase
+if ($provinceSession !== null && $idProvince !== $provinceSession) {
     rediriger(route('provinces.fiche', ['id' => $provinceSession]));
 }
 
 $stmt = $pdo->prepare('SELECT id, nom FROM provinces WHERE id = :id AND deleted_at IS NULL');
-$stmt->execute([':id' => $id]);
+$stmt->execute([':id' => $idProvince]);
 $province = $stmt->fetch();
 if (!$province) {
     http_response_code(404);
@@ -58,11 +58,11 @@ function bloc_fin(): void
         <?php if ($provinces): ?>
             <select class="form-select form-select-sm w-auto" id="choixProvince" aria-label="Changer de province">
                 <?php foreach ($provinces as $p): ?>
-                    <option value="<?= (int) $p['id'] ?>" <?= (int) $p['id'] === $id ? 'selected' : '' ?>><?= e($p['nom']) ?></option>
+                    <option value="<?= (int) $p['id'] ?>" <?= (int) $p['id'] === $idProvince ? 'selected' : '' ?>><?= e($p['nom']) ?></option>
                 <?php endforeach; ?>
             </select>
         <?php endif; ?>
-        <a class="btn btn-outline-primary btn-sm" href="<?= e(route('membres', ['province_id' => $id])) ?>"><i class="bi bi-people me-1"></i>Membres</a>
+        <a class="btn btn-outline-primary btn-sm" href="<?= e(route('membres', ['province_id' => $idProvince])) ?>"><i class="bi bi-people me-1"></i>Membres</a>
         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimer</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnActualiser"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
     </div>
@@ -160,7 +160,7 @@ function bloc_fin(): void
 (function () {
     'use strict';
 
-    var provinceId = <?= (int) $id ?>;
+    var provinceId = <?= (int) $idProvince ?>;
     var graphiques = {};
     var nf = new Intl.NumberFormat('fr-FR');
     var LIBELLES_STATUT_MEMBRE = { en_cours: 'En cours', actif: 'Actif', suspendu: 'Suspendu', radie: 'Radié', decede: 'Décédé', archive: 'Archivé' };
