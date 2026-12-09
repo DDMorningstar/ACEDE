@@ -21,9 +21,10 @@ Options -Indexes -MultiViews
 
     RewriteRule ^uploads/.*\.(php|phtml|php5|phar)$ - [F,END]
 
-    # Photos et cartes des membres : jamais servies directement
-    # (passer par /api/membres/photo et /api/cartes/telecharger)
-    RewriteRule ^uploads/(cartes|membres)/ - [F,END]
+    # Photos et cartes des membres, photos des comptes et pièces jointes :
+    # jamais servies directement (passer par /api/membres/photo et
+    # /api/cartes/telecharger, qui vérifient la session et la province)
+    RewriteRule ^uploads/(cartes|membres|utilisateurs|documents)/ - [F,END]
     RewriteRule ^(config|core|database|helpers|middleware|storage|logs|lib|deploy)/ - [F,END]
 
     RewriteCond %{THE_REQUEST} \s/+ACEDE/login\.php[\s?] [NC]
