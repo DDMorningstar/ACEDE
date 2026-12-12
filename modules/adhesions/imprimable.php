@@ -181,10 +181,10 @@ function ligne_saisie(string $libelle, string $classe = ''): string
         h3 { font-size: 9.5pt; margin: 2.5mm 0 1mm; }
         .grille { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; }
         .grille-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 5mm; }
-        .saisie { display: flex; align-items: flex-end; gap: 2mm; margin: 2.2mm 0; }
+        .saisie { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1mm 2mm; margin: 2.2mm 0; }
         .saisie .l { white-space: nowrap; }
         .saisie .pointilles { flex: 1; border-bottom: 1px dotted #555; height: 4.5mm; }
-        .case { display: inline-flex; align-items: center; gap: 1.5mm; margin: 0.8mm 4mm 0.8mm 0; }
+        .case { display: inline-flex; align-items: center; gap: 1.5mm; margin: 0.8mm 4mm 0.8mm 0; white-space: nowrap; }
         .carre { width: 3.2mm; height: 3.2mm; border: 1px solid #222; display: inline-block; }
         .liste-entites { columns: 2; column-gap: 6mm; font-size: 9pt; }
         .entite { break-inside: avoid; margin-bottom: 1.8mm; }
