@@ -98,6 +98,16 @@ $jetonCsrf = Csrf::token();
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+// PWA : enregistrer le service worker dès la page de connexion, pour que
+// le navigateur propose l'installation de l'application avant même la connexion
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register(<?= json_encode(BASE_URL . '/pwa/service-worker.js') ?>, { scope: <?= json_encode(BASE_URL . '/') ?> })
+            .catch(function (e) { console.warn('Service worker non enregistré :', e); });
+    });
+}
+</script>
+<script>
 (function () {
     'use strict';
 
