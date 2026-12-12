@@ -21,7 +21,7 @@ $utilisateurConnecte = Auth::utilisateur();
     <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
 
     <!-- PWA -->
-    <link rel="manifest" href="<?= e(BASE_URL) ?>/pwa/manifest.json">
+    <link rel="manifest" href="<?= e(asset_url('pwa/manifest.json')) ?>">
 
     <!-- Identité visuelle (logo/favicon, Open Graph, couleurs) pilotée par les paramètres -->
     <?= branding_head($titrePage) ?>

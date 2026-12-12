@@ -9,8 +9,10 @@
  */
 'use strict';
 
-var VERSION = 'acede-v1';
-var BASE = '/ACEDE';
+var VERSION = 'acede-v2';
+// Dossier d'installation déduit de l'adresse du service worker : '' à la racine
+// (acede.cloud), '/ACEDE' en local WAMP. Rien à modifier selon l'hébergement.
+var BASE = self.location.pathname.replace(/\/pwa\/service-worker\.js$/, '');
 
 var PRECACHE = [
     BASE + '/pwa/offline.html',

@@ -1,8 +1,9 @@
 # Autoriser le service worker (situé dans /pwa/) à contrôler toute
-# l'application /ACEDE/ (sinon sa portée serait limitée à /pwa/)
+# toute l'application (sinon sa portée serait limitée à /pwa/). « / » couvre
+# aussi bien la racine (acede.cloud) que le sous-dossier local /ACEDE/.
 <IfModule mod_headers.c>
     <Files "service-worker.js">
-        Header set Service-Worker-Allowed "/ACEDE/"
+        Header set Service-Worker-Allowed "/"
         Header set Cache-Control "no-cache"
     </Files>
 </IfModule>

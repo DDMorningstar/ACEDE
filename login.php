@@ -22,7 +22,7 @@ $jetonCsrf = Csrf::token();
     <meta name="base-url" content="<?= e(BASE_URL) ?>">
     <meta name="csrf-token" content="<?= e($jetonCsrf) ?>">
 
-    <link rel="manifest" href="<?= e(BASE_URL) ?>/pwa/manifest.json">
+    <link rel="manifest" href="<?= e(asset_url('pwa/manifest.json')) ?>">
     <?= branding_head('Connexion') ?>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
