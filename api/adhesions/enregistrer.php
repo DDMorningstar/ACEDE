@@ -24,7 +24,7 @@ requirePermission('membres.creer');
 $d = lire_json_requete();
 if (empty($d) && !empty($_POST)) {
     $d = $_POST;
-    foreach (['adresse', 'origine'] as $cleJson) {
+    foreach (['adresse', 'origine', 'enregistrement'] as $cleJson) {
         if (isset($d[$cleJson]) && is_string($d[$cleJson])) {
             $decoded = json_decode($d[$cleJson], true);
             if (is_array($decoded)) {
@@ -159,6 +159,98 @@ try {
     // Informations liées
     // ------------------------------------------------------------------
     // Adresse de résidence
+    // ------------------------------------------------------------------
+    // Lieu d'enregistrement (niveaux 3 et 4) : ville → commune (urbain)
+    // ou territoire → secteur / chefferie (rural), dans la province
+    // d'enregistrement. Les comptes de ville, territoire ou commune
+    // n'enregistrent que dans leur entité.
+    // ------------------------------------------------------------------
+    $enr = is_array($d['enregistrement'] ?? null) ? $d['enregistrement'] : [];
+    $enrIds = [];
+    foreach (['ville_id', 'commune_id', 'territoire_id', 'secteur_id', 'chefferie_id'] as $champ) {
+        $enrIds[$champ] = (int) ($enr[$champ] ?? 0) ?: null;
+    }
+    $enrMilieu = ($enr['milieu'] ?? '') === 'rural' ? 'rural' : (($enr['milieu'] ?? '') === 'urbain' ? 'urbain' : null);
+
+    $entiteCompte = Auth::entite();
+    if ($entiteCompte !== null) {
+        // L'entité du compte est imposée ; ses parents sont déduits plus bas
+        $enrIds[$entiteCompte['type'] . '_id'] = (int) $entiteCompte['id'];
+        $enrMilieu = in_array($entiteCompte['type'], ['ville', 'commune'], true) ? 'urbain' : 'rural';
+        if ($entiteCompte['niveau'] === 4) {
+            foreach (['ville_id', 'commune_id', 'territoire_id', 'secteur_id', 'chefferie_id'] as $champ) {
+                if ($champ !== $entiteCompte['type'] . '_id') {
+                    $enrIds[$champ] = null;
+                }
+            }
+        }
+    }
+    if ($enrMilieu === 'urbain') {
+        $enrIds['territoire_id'] = $enrIds['secteur_id'] = $enrIds['chefferie_id'] = null;
+    } elseif ($enrMilieu === 'rural') {
+        $enrIds['ville_id'] = $enrIds['commune_id'] = null;
+    }
+    if ($enrIds['secteur_id'] && $enrIds['chefferie_id']) {
+        $pdo->rollBack();
+        Response::validation(['enregistrement' => 'Choisissez un secteur ou une chefferie, pas les deux.']);
+    }
+    // Parents déduits des sous-entités (commune → ville, secteur/chefferie → territoire)
+    if ($enrIds['commune_id']) {
+        $stmt = $pdo->prepare('SELECT ville_id, province_id FROM communes WHERE id = :id AND deleted_at IS NULL');
+        $stmt->execute([':id' => $enrIds['commune_id']]);
+        $c = $stmt->fetch();
+        if (!$c || (int) $c['province_id'] !== (int) $provinceId) {
+            $pdo->rollBack();
+            Response::validation(['enregistrement' => 'La commune n\'appartient pas à la province d\'enregistrement.']);
+        }
+        if ($c['ville_id'] && $enrIds['ville_id'] && (int) $c['ville_id'] !== $enrIds['ville_id']) {
+            $pdo->rollBack();
+            Response::validation(['enregistrement' => 'La commune n\'appartient pas à la ville choisie.']);
+        }
+        $enrIds['ville_id'] = $c['ville_id'] ? (int) $c['ville_id'] : $enrIds['ville_id'];
+    }
+    foreach (['secteur_id' => 'secteurs', 'chefferie_id' => 'chefferies'] as $champ => $table) {
+        if ($enrIds[$champ]) {
+            $stmt = $pdo->prepare("SELECT territoire_id FROM `$table` WHERE id = :id AND deleted_at IS NULL");
+            $stmt->execute([':id' => $enrIds[$champ]]);
+            $terr = $stmt->fetchColumn();
+            if ($terr === false || ($enrIds['territoire_id'] && (int) $terr !== $enrIds['territoire_id'])) {
+                $pdo->rollBack();
+                Response::validation(['enregistrement' => 'Le secteur ou la chefferie n\'appartient pas au territoire choisi.']);
+            }
+            $enrIds['territoire_id'] = (int) $terr;
+        }
+    }
+    foreach (['ville_id' => 'villes', 'territoire_id' => 'territoires'] as $champ => $table) {
+        if ($enrIds[$champ]) {
+            $stmt = $pdo->prepare("SELECT province_id FROM `$table` WHERE id = :id AND deleted_at IS NULL");
+            $stmt->execute([':id' => $enrIds[$champ]]);
+            if ((int) $stmt->fetchColumn() !== (int) $provinceId) {
+                $pdo->rollBack();
+                Response::validation(['enregistrement' => 'Le lieu d\'enregistrement n\'appartient pas à la province choisie.']);
+            }
+        }
+    }
+    // Un compte de niveau 3 garde son entité même si une sous-entité d'ailleurs a été envoyée
+    if ($entiteCompte !== null && (int) ($enrIds[$entiteCompte['type'] . '_id'] ?? 0) !== (int) $entiteCompte['id']) {
+        $pdo->rollBack();
+        Response::forbidden('Vous ne pouvez enregistrer des membres que dans votre entité.');
+    }
+    if (!$enrMilieu) {
+        $enrMilieu = ($enrIds['ville_id'] || $enrIds['commune_id']) ? 'urbain'
+            : (($enrIds['territoire_id'] || $enrIds['secteur_id'] || $enrIds['chefferie_id']) ? 'rural' : null);
+    }
+    $stmt = $pdo->prepare(
+        'UPDATE membres SET enr_milieu = :milieu, enr_ville_id = :ville, enr_commune_id = :commune,
+                enr_territoire_id = :territoire, enr_secteur_id = :secteur, enr_chefferie_id = :chefferie
+         WHERE id = :id'
+    );
+    $stmt->execute([
+        ':milieu' => $enrMilieu, ':ville' => $enrIds['ville_id'], ':commune' => $enrIds['commune_id'],
+        ':territoire' => $enrIds['territoire_id'], ':secteur' => $enrIds['secteur_id'],
+        ':chefferie' => $enrIds['chefferie_id'], ':id' => $membreId,
+    ]);
+
     // ------------------------------------------------------------------
     // Origine : province d'origine (distincte de la province
     // d'enregistrement) -> territoire -> secteur/chefferie -> groupement -> village

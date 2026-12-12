@@ -22,6 +22,9 @@ try {
         $annee = (int) date('Y');
     }
 
+    if (Auth::entite() !== null) {
+        Response::forbidden('Les rapports provinciaux ne sont pas accessibles aux comptes de ville, territoire ou commune.');
+    }
     $provinceSession = provinceAutorisee();
     $filtreMembres = '';
     $filtreAdhesions = '';

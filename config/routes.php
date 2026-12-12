@@ -17,6 +17,7 @@ return [
 
     'adhesions'           => '/adhesions',
     'adhesions.formulaire'=> '/adhesions/formulaire',
+    'adhesions.imprimable'=> '/adhesions/formulaire-imprimable',
     'adhesions.modifier'  => '/adhesions/formulaire/{membre_id}',
 
     'validation'          => '/validation',

@@ -7,6 +7,9 @@ require MIDDLEWARE_PATH . '/auth_check.php';
 require_once MIDDLEWARE_PATH . '/permission_check.php';
 
 requirePermission('rapports.voir');
+if (Auth::entite() !== null) {
+    rediriger(route('dashboard'));
+}
 
 $titrePage = 'Rapports';
 $pageActive = 'rapports';

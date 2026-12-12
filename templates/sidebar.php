@@ -28,6 +28,13 @@ $elementsMenu = [
         : ['provinces', 'Ma province',      'bi-map',               'rapports.voir',
            route('provinces.fiche', ['id' => (int) (Auth::utilisateur()['province_id'] ?? 0)])],
     ['rapports',     'Rapports',            'bi-bar-chart-line',    'rapports.voir',     route('rapports')],
+];
+// Comptes de ville, territoire ou commune : ni rapports ni fiche province (données de toute la province)
+if (Auth::entite() !== null) {
+    $elementsMenu = array_values(array_filter($elementsMenu, fn ($el) => !in_array($el[0], ['provinces', 'rapports'], true)));
+}
+$elementsMenu = [
+    ...$elementsMenu,
     ['audit',        'Journal d\'audit',    'bi-shield-check',      'audit.voir',        route('audit')],
     ['parametres',   'Paramètres',          'bi-gear',              'parametres.voir',   route('parametres')],
 ];

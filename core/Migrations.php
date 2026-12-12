@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-09-direction';
+    private const VERSION = '2026-12-12-entites';
 
     public static function executer(): void
     {
@@ -52,6 +52,59 @@ final class Migrations
         self::originesDepuisAdressesRurales($pdo);
         self::fonctionsGeneriques($pdo);
         self::retirerPseudoProvinceDirection($pdo);
+        self::niveauxAdministration($pdo);
+    }
+
+    /**
+     * Administration à 4 niveaux : lieu d'enregistrement des membres
+     * (ville → commune, ou territoire → secteur/chefferie) et entité de
+     * rattachement des comptes (niveau 3 : ville/territoire ; niveau 4 :
+     * commune/secteur/chefferie).
+     */
+    private static function niveauxAdministration(PDO $pdo): void
+    {
+        $colonnesMembres = [
+            'enr_milieu'        => "ENUM('urbain','rural') NULL COMMENT 'Milieu du lieu d''enregistrement'",
+            'enr_ville_id'      => "INT UNSIGNED NULL COMMENT 'Lieu d''enregistrement : ville'",
+            'enr_commune_id'    => "INT UNSIGNED NULL COMMENT 'Lieu d''enregistrement : commune'",
+            'enr_territoire_id' => "INT UNSIGNED NULL COMMENT 'Lieu d''enregistrement : territoire'",
+            'enr_secteur_id'    => "INT UNSIGNED NULL COMMENT 'Lieu d''enregistrement : secteur'",
+            'enr_chefferie_id'  => "INT UNSIGNED NULL COMMENT 'Lieu d''enregistrement : chefferie'",
+        ];
+        foreach ($colonnesMembres as $colonne => $definition) {
+            if (!self::colonneExiste($pdo, 'membres', $colonne)) {
+                $pdo->exec("ALTER TABLE `membres` ADD COLUMN `$colonne` $definition, ADD KEY `idx_membres_$colonne` (`$colonne`)");
+            }
+        }
+
+        if (!self::colonneExiste($pdo, 'utilisateurs', 'entite_type')) {
+            $pdo->exec(
+                "ALTER TABLE `utilisateurs`
+                   ADD COLUMN `entite_type` ENUM('ville','territoire','commune','secteur','chefferie') NULL
+                     COMMENT 'Niveau 3 (ville/territoire) ou 4 (commune/secteur/chefferie) ; NULL = province entière',
+                   ADD COLUMN `entite_id` INT UNSIGNED NULL,
+                   ADD KEY `idx_utilisateurs_entite` (`entite_type`, `entite_id`)"
+            );
+        }
+
+        // Rôle d'administration d'une entité (ville, territoire, commune, secteur, chefferie)
+        $pdo->exec(
+            "INSERT INTO roles (code, nom, description, portee, est_systeme)
+             SELECT 'admin_entite', 'Administrateur d''entité (ville, territoire, commune, secteur)',
+                    'Gestion des membres, validations et cartes de son entité uniquement', 'provincial', 1
+             FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM roles WHERE code = 'admin_entite')"
+        );
+        // Mêmes droits qu'un administrateur provincial, sans les comptes, paramètres,
+        // territoire, structures (gestion) ni journal d'audit
+        $pdo->exec(
+            "INSERT IGNORE INTO role_permissions (role_id, permission_id)
+             SELECT (SELECT id FROM roles WHERE code = 'admin_entite'), rp.permission_id
+             FROM role_permissions rp
+             INNER JOIN roles r ON r.id = rp.role_id AND r.code = 'admin_provincial'
+             INNER JOIN permissions p ON p.id = rp.permission_id
+             WHERE p.code NOT LIKE 'utilisateurs.%' AND p.code NOT LIKE 'parametres.%'
+               AND p.code NOT IN ('territoire.gerer', 'structures.gerer', 'audit.voir')"
+        );
     }
 
     /**

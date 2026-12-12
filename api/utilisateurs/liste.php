@@ -10,6 +10,9 @@ require MIDDLEWARE_PATH . '/auth_check.php';
 require_once MIDDLEWARE_PATH . '/permission_check.php';
 
 requirePermission('utilisateurs.voir');
+if (Auth::entite() !== null) {
+    Response::forbidden('La gestion des comptes est réservée aux niveaux national et provincial.');
+}
 
 try {
     $pdo = Database::getInstance();
@@ -51,11 +54,18 @@ try {
         "SELECT u.id, u.username, u.email, u.nom, u.postnom, u.prenom, u.telephone,
                 u.province_id, u.actif, u.est_bloque, u.doit_changer_mdp,
                 DATE_FORMAT(u.derniere_connexion_le, '%d/%m/%Y %H:%i') AS derniere_connexion,
-                p.nom AS province_nom,
+                p.nom AS province_nom, u.entite_type, u.entite_id,
+                MAX(COALESCE(ev.nom, et.nom, ec.nom, es.nom, ech.nom)) AS entite_nom,
+                MAX(COALESCE(es.territoire_id, ech.territoire_id)) AS entite_territoire_id,
                 GROUP_CONCAT(r.code) AS roles_codes,
                 GROUP_CONCAT(r.nom SEPARATOR ' · ') AS roles_noms
          FROM utilisateurs u
          LEFT JOIN provinces p ON p.id = u.province_id
+         LEFT JOIN villes ev ON u.entite_type = 'ville' AND ev.id = u.entite_id
+         LEFT JOIN territoires et ON u.entite_type = 'territoire' AND et.id = u.entite_id
+         LEFT JOIN communes ec ON u.entite_type = 'commune' AND ec.id = u.entite_id
+         LEFT JOIN secteurs es ON u.entite_type = 'secteur' AND es.id = u.entite_id
+         LEFT JOIN chefferies ech ON u.entite_type = 'chefferie' AND ech.id = u.entite_id
          LEFT JOIN utilisateur_roles ur ON ur.utilisateur_id = u.id
          LEFT JOIN roles r ON r.id = ur.role_id AND r.deleted_at IS NULL
          WHERE $where

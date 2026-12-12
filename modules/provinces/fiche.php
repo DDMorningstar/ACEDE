@@ -10,6 +10,9 @@ require_once MIDDLEWARE_PATH . '/permission_check.php';
 
 requirePermission('rapports.voir');
 
+if (Auth::entite() !== null) {
+    rediriger(route('dashboard'));
+}
 $pdo = Database::getInstance();
 $provinceSession = provinceAutorisee();
 $idProvince = (int) ($_GET['id'] ?? 0); // ne pas nommer $id : la barre latérale l'écrase

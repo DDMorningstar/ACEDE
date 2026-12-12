@@ -139,6 +139,7 @@ class Auth
             'email'           => $utilisateur['email'],
             'photo'           => $utilisateur['photo'],
             'province_id'     => $utilisateur['province_id'] !== null ? (int) $utilisateur['province_id'] : null,
+            'entite'          => self::lireEntite($utilisateur),
             'province_nom'    => $provinceNom,
             'roles'           => array_column($roles, 'code'),
             'role_principal'  => $roles[0]['code'] ?? null,
@@ -233,7 +234,7 @@ class Auth
             $id = (int) $_SESSION['utilisateur']['id'];
 
             $stmt = $pdo->prepare(
-                'SELECT actif, est_bloque, bloque_jusqua, province_id FROM utilisateurs
+                'SELECT * FROM utilisateurs
                  WHERE id = :id AND deleted_at IS NULL LIMIT 1'
             );
             $stmt->execute([':id' => $id]);
@@ -277,6 +278,7 @@ class Auth
             $_SESSION['utilisateur']['portee_nationale'] = in_array('national', array_column($roles, 'portee'), true);
             $_SESSION['utilisateur']['permissions'] = $stmt->fetchAll(PDO::FETCH_COLUMN);
             $_SESSION['utilisateur']['province_id'] = $compte['province_id'] !== null ? (int) $compte['province_id'] : null;
+            $_SESSION['utilisateur']['entite'] = self::lireEntite($compte);
             return true;
         } catch (Throwable $e) {
             // Base indisponible : on refuse l'accès plutôt que d'utiliser des droits périmés
@@ -320,6 +322,46 @@ class Auth
      * IMPORTANT : provient toujours de la session (jamais d'un paramètre client).
      * Retourne null pour les rôles à portée nationale (= aucune restriction).
      */
+    /**
+     * Entité de rattachement d'un compte (niveau 3 ou 4) à partir de sa ligne
+     * en base, avec son nom. null = compte national ou province entière.
+     * Tolère l'absence des colonnes (migration pas encore appliquée).
+     */
+    private static function lireEntite(array $utilisateur): ?array
+    {
+        $type = $utilisateur['entite_type'] ?? null;
+        $id = (int) ($utilisateur['entite_id'] ?? 0);
+        $tables = ['ville' => 'villes', 'territoire' => 'territoires', 'commune' => 'communes',
+                   'secteur' => 'secteurs', 'chefferie' => 'chefferies'];
+        if (!isset($tables[$type]) || $id <= 0 || empty($utilisateur['province_id'])) {
+            return null;
+        }
+        $stmt = Database::getInstance()->prepare('SELECT nom FROM `' . $tables[$type] . '` WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $nom = $stmt->fetchColumn();
+        return [
+            'type'   => $type,
+            'id'     => $id,
+            'nom'    => $nom !== false ? (string) $nom : '',
+            'niveau' => in_array($type, ['ville', 'territoire'], true) ? 3 : 4,
+        ];
+    }
+
+    /** Entité de rattachement du compte connecté (niveau 3 ou 4), ou null. */
+    public static function entite(): ?array
+    {
+        return $_SESSION['utilisateur']['entite'] ?? null;
+    }
+
+    /** Niveau d'administration : 1 national, 2 province, 3 ville/territoire, 4 commune/secteur/chefferie. */
+    public static function niveau(): int
+    {
+        if (self::estNational()) {
+            return 1;
+        }
+        return self::entite()['niveau'] ?? 2;
+    }
+
     public static function provinceAutorisee(): ?int
     {
         if (self::estNational()) {

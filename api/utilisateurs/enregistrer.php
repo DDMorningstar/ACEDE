@@ -18,6 +18,9 @@ Csrf::validerRequete();
 $d = lire_json_requete();
 $id = (int) ($d['id'] ?? 0);
 requirePermission($id > 0 ? 'utilisateurs.modifier' : 'utilisateurs.creer');
+if (Auth::entite() !== null) {
+    Response::forbidden('La gestion des comptes est réservée aux niveaux national et provincial.');
+}
 
 $erreurs = valider_requis($d, ['username' => 'Nom d\'utilisateur', 'nom' => 'Nom']);
 
@@ -77,6 +80,29 @@ try {
         $provinceId = null;
     }
 
+    // Entité de rattachement (niveau 3 : ville/territoire ; niveau 4 : commune/secteur/chefferie)
+    $entiteType = (string) ($d['entite_type'] ?? '');
+    $entiteId = (int) ($d['entite_id'] ?? 0);
+    $requetesEntite = [
+        'ville'      => 'SELECT province_id FROM villes WHERE id = :id AND deleted_at IS NULL',
+        'territoire' => 'SELECT province_id FROM territoires WHERE id = :id AND deleted_at IS NULL',
+        'commune'    => 'SELECT province_id FROM communes WHERE id = :id AND deleted_at IS NULL',
+        'secteur'    => 'SELECT t.province_id FROM secteurs s INNER JOIN territoires t ON t.id = s.territoire_id WHERE s.id = :id AND s.deleted_at IS NULL',
+        'chefferie'  => 'SELECT t.province_id FROM chefferies c INNER JOIN territoires t ON t.id = c.territoire_id WHERE c.id = :id AND c.deleted_at IS NULL',
+    ];
+    if ($porteeNationale || $entiteType === '' || $entiteId <= 0) {
+        $entiteType = null;
+        $entiteId = null;
+    } elseif (!isset($requetesEntite[$entiteType])) {
+        Response::validation(['entite_type' => 'Niveau de rattachement inconnu.']);
+    } else {
+        $stmt = $pdo->prepare($requetesEntite[$entiteType]);
+        $stmt->execute([':id' => $entiteId]);
+        if ((int) $stmt->fetchColumn() !== (int) $provinceId) {
+            Response::validation(['entite_id' => 'Cette entité n\'appartient pas à la province du compte.']);
+        }
+    }
+
     $valeurs = [
         ':username' => $username,
         ':email' => $email ?: null,
@@ -115,6 +141,8 @@ try {
              WHERE id = :id'
         );
         $stmt->execute(array_merge($valeurs, [':id' => $id]));
+        $stmt = $pdo->prepare('UPDATE utilisateurs SET entite_type = :t, entite_id = :e WHERE id = :id');
+        $stmt->execute([':t' => $entiteType, ':e' => $entiteId, ':id' => $id]);
 
         // Rôles : remplacement complet
         $stmt = $pdo->prepare('DELETE FROM utilisateur_roles WHERE utilisateur_id = :id');
@@ -145,6 +173,8 @@ try {
         ':par' => Auth::id(),
     ]));
     $nouvelId = (int) $pdo->lastInsertId();
+    $stmt = $pdo->prepare('UPDATE utilisateurs SET entite_type = :t, entite_id = :e WHERE id = :id');
+    $stmt->execute([':t' => $entiteType, ':e' => $entiteId, ':id' => $nouvelId]);
 
     $stmt = $pdo->prepare(
         'INSERT INTO utilisateur_roles (utilisateur_id, role_id, created_by) VALUES (:uid, :rid, :par)'

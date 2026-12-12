@@ -34,6 +34,14 @@ try {
         $filtreAdhesions .= ' AND a.province_id = :province_id';
         $params[':province_id'] = $provinceId;
     }
+    // Comptes de niveau 3 ou 4 : membres enregistrés dans leur entité
+    [$filtreEntiteM, $paramsEntiteM] = filtre_entite_membres('m', ':entite_m');
+    if ($filtreEntiteM !== '') {
+        [$filtreEntiteA, $paramsEntiteA] = filtre_entite_membres('me', ':entite_a');
+        $filtreMembres   .= $filtreEntiteM;
+        $filtreAdhesions .= ' AND a.membre_id IN (SELECT me.id FROM membres me WHERE 1 = 1' . $filtreEntiteA . ')';
+        $params += $paramsEntiteM + $paramsEntiteA;
+    }
     if ($estOps) {
         $filtreMembres   .= ' AND m.created_by = :ops_id';
         $filtreAdhesions .= ' AND a.created_by = :ops_id';

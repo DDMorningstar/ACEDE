@@ -23,9 +23,14 @@ require TEMPLATES_PATH . '/header.php';
         <h1 class="titre-page">Dossiers d'adhésion</h1>
         <p class="sous-titre-page mb-0">Suivi des dossiers enregistrés et de leur progression</p>
     </div>
-    <a class="btn btn-primary btn-sm" href="<?= e(route('adhesions.formulaire')) ?>">
-        <i class="bi bi-person-plus me-1"></i>Nouvelle adhésion
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="<?= e(route('adhesions.imprimable')) ?>">
+            <i class="bi bi-printer me-1"></i>Formulaire imprimable (rural)
+        </a>
+        <a class="btn btn-primary btn-sm" href="<?= e(route('adhesions.formulaire')) ?>">
+            <i class="bi bi-person-plus me-1"></i>Nouvelle adhésion
+        </a>
+    </div>
 </div>
 
 <!-- Filtres -->

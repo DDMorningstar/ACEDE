@@ -143,6 +143,28 @@ require TEMPLATES_PATH . '/header.php';
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label">Niveau de rattachement</label>
+                            <select class="form-select" id="champEntiteType">
+                                <option value="">Province entière (fédération)</option>
+                                <option value="ville">Ville (niveau 3)</option>
+                                <option value="territoire">Territoire (niveau 3)</option>
+                                <option value="commune">Commune (niveau 4)</option>
+                                <option value="secteur">Secteur (niveau 4)</option>
+                                <option value="chefferie">Chefferie (niveau 4)</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4 d-none" id="blocEntiteTerritoire">
+                            <label class="form-label">Territoire</label>
+                            <select class="form-select" id="champEntiteTerritoire"><option value="">—</option></select>
+                        </div>
+                        <div class="col-12 col-md-4 d-none" id="blocEntiteId">
+                            <label class="form-label" id="libelleEntiteId">Entité</label>
+                            <select class="form-select" id="champEntiteId"><option value="">—</option></select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text mt-0" id="aideEntite">Un compte rattaché à une ville, un territoire, une commune ou un secteur ne voit que les membres enregistrés dans cette entité. Utilisez le rôle « Administrateur d'entité » ou « Opérateur de saisie ».</div>
+                        </div>
                         <div class="col-12">
                             <label class="form-label">Rôles <span class="text-danger">*</span></label>
                             <div id="listeRoles" class="d-flex flex-wrap gap-3"></div>
@@ -236,7 +258,8 @@ ob_start();
                         + '<td>' + App.esc([u.nom, u.postnom, u.prenom].filter(Boolean).join(' '))
                         + (u.email ? '<div class="small text-muted">' + App.esc(u.email) + '</div>' : '') + '</td>'
                         + '<td class="small">' + App.esc(u.roles_noms || '—') + '</td>'
-                        + '<td>' + App.esc(u.province_nom || 'Nationale') + '</td>'
+                        + '<td>' + App.esc(u.province_nom || 'Nationale')
+                        + (u.entite_nom ? '<div class="small text-muted">' + App.esc((LIBELLES_ENTITE[u.entite_type] || '') + ' ' + u.entite_nom) + '</div>' : '') + '</td>'
                         + '<td class="text-nowrap small">' + App.esc(u.derniere_connexion || 'Jamais') + '</td>'
                         + '<td>' + etatBadge + '</td>'
                         + '<td class="text-end">' + actions + '</td>'
@@ -249,6 +272,67 @@ ob_start();
             brancherActions();
         }).catch(function () { /* géré par App.ajax */ });
     }
+
+    // ------------------------------------------------------------------
+    // Entité de rattachement : ville, territoire, commune, secteur, chefferie
+    // ------------------------------------------------------------------
+    var NIVEAUX_ENTITE = { ville: 'villes', territoire: 'territoires', commune: 'communes', secteur: 'secteurs', chefferie: 'chefferies' };
+    var LIBELLES_ENTITE = { ville: 'Ville', territoire: 'Territoire', commune: 'Commune', secteur: 'Secteur', chefferie: 'Chefferie' };
+
+    function optionsEntite(select, niveau, parent, parentId, valeur) {
+        select.innerHTML = '<option value="">—</option>';
+        if (!parentId) { return Promise.resolve(); }
+        return App.ajax('api/territoire/options.php?niveau=' + niveau + '&parent=' + parent + '&parent_id=' + encodeURIComponent(parentId), { silencieux: true })
+            .then(function (rep) {
+                (rep.data || []).forEach(function (o) {
+                    var opt = document.createElement('option');
+                    opt.value = o.id; opt.textContent = o.nom;
+                    if (String(valeur) === String(o.id)) { opt.selected = true; }
+                    select.appendChild(opt);
+                });
+            });
+    }
+
+    /** Affiche et remplit les listes selon le niveau choisi (valeurs facultatives à présélectionner). */
+    function definirEntite(type, entiteId, territoireId) {
+        var selType = document.getElementById('champEntiteType');
+        var selTerr = document.getElementById('champEntiteTerritoire');
+        var selId = document.getElementById('champEntiteId');
+        var province = document.getElementById('champProvinceU').value;
+        selType.value = type || '';
+        var sousTerritoire = type === 'secteur' || type === 'chefferie';
+        document.getElementById('blocEntiteTerritoire').classList.toggle('d-none', !sousTerritoire);
+        document.getElementById('blocEntiteId').classList.toggle('d-none', !type);
+        document.getElementById('libelleEntiteId').textContent = LIBELLES_ENTITE[type] || 'Entité';
+        if (!type) { selId.innerHTML = '<option value="">—</option>'; return; }
+        if (!sousTerritoire) {
+            optionsEntite(selId, NIVEAUX_ENTITE[type], 'province_id', province, entiteId);
+            return;
+        }
+        // Secteur / chefferie : retrouver le territoire de l'entité si besoin
+        var chargerTerritoires = function (terrId) {
+            optionsEntite(selTerr, 'territoires', 'province_id', province, terrId).then(function () {
+                optionsEntite(selId, NIVEAUX_ENTITE[type], 'territoire_id', selTerr.value, entiteId);
+            });
+        };
+        if (territoireId || !entiteId) { chargerTerritoires(territoireId); return; }
+        App.ajax('api/territoire/liste.php?niveau=' + NIVEAUX_ENTITE[type] + '&id=' + encodeURIComponent(entiteId), { silencieux: true })
+            .then(function (rep) {
+                var ligne = (rep.data || []).find(function (l) { return String(l.id) === String(entiteId); });
+                chargerTerritoires(ligne ? ligne.territoire_id : '');
+            }).catch(function () { chargerTerritoires(''); });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('champEntiteType').addEventListener('change', function () { definirEntite(this.value, ''); });
+        document.getElementById('champProvinceU').addEventListener('change', function () {
+            definirEntite(document.getElementById('champEntiteType').value, '');
+        });
+        document.getElementById('champEntiteTerritoire').addEventListener('change', function () {
+            var type = document.getElementById('champEntiteType').value;
+            optionsEntite(document.getElementById('champEntiteId'), NIVEAUX_ENTITE[type], 'territoire_id', this.value, '');
+        });
+    });
 
     function remplirRoles() {
         var filtreRole = document.getElementById('filtreRole');
@@ -285,6 +369,7 @@ ob_start();
                 document.getElementById('champEmail').value = u.email || '';
                 document.getElementById('champTelephone').value = u.telephone || '';
                 document.getElementById('champProvinceU').value = u.province_id || '';
+                definirEntite(u.entite_type || '', u.entite_id || '', u.entite_territoire_id || '');
                 document.getElementById('champActif').checked = parseInt(u.actif, 10) === 1;
                 document.getElementById('blocMdp').classList.add('d-none');
                 var codes = (u.roles_codes || '').split(',');
@@ -367,6 +452,7 @@ ob_start();
                 document.getElementById('titreModalUtilisateur').textContent = 'Nouvel utilisateur';
                 document.getElementById('formUtilisateur').reset();
                 document.getElementById('champId').value = '';
+                definirEntite('', '');
                 document.getElementById('champActif').checked = true;
                 document.getElementById('blocMdp').classList.remove('d-none');
                 document.querySelectorAll('.js-role').forEach(function (c) { c.checked = false; });
@@ -393,6 +479,8 @@ ob_start();
                         email: document.getElementById('champEmail').value,
                         telephone: document.getElementById('champTelephone').value,
                         province_id: document.getElementById('champProvinceU').value,
+                        entite_type: document.getElementById('champEntiteType').value,
+                        entite_id: document.getElementById('champEntiteId').value,
                         mot_de_passe: document.getElementById('champMdp').value,
                         role_ids: roleIds,
                         actif: document.getElementById('champActif').checked ? 1 : 0

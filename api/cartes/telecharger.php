@@ -61,6 +61,9 @@ try {
     if ($provinceSession !== null && (int) $carte['province_id'] !== $provinceSession) {
         Response::forbidden();
     }
+    if (Auth::entite() !== null && !charger_membre_autorise($pdo, (int) $carte['mid'])) {
+        Response::forbidden();
+    }
 
     if ($apercu) {
         $existants = glob(UPLOADS_PATH . '/cartes/' . (int) $carte['id'] . '/*_' . $type . '.png') ?: [];

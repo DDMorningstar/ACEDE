@@ -42,6 +42,9 @@ try {
     if ($provinceSession !== null && (int) $adhesion['province_id'] !== $provinceSession) {
         Response::forbidden();
     }
+    if (Auth::entite() !== null && !charger_membre_autorise($pdo, (int) $adhesion['membre_id'])) {
+        Response::forbidden('Ce dossier n\'appartient pas à votre entité.');
+    }
     if (Auth::aRole('ops_provincial') && (int) $adhesion['created_by'] !== Auth::id()) {
         Response::forbidden();
     }

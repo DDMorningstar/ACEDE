@@ -52,6 +52,9 @@ try {
     if ($provinceSession !== null && (int) $carte['province_id'] !== $provinceSession) {
         Response::forbidden();
     }
+    if (Auth::entite() !== null && !charger_membre_autorise($pdo, (int) $carte['membre_id'])) {
+        Response::forbidden();
+    }
 
     $pdo->beginTransaction();
 

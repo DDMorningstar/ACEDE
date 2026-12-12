@@ -38,6 +38,10 @@ require TEMPLATES_PATH . '/header.php';
             Bonjour <strong><?= e($u['nom_complet']) ?></strong> —
             <?php if ($u['portee_nationale']): ?>
                 vue nationale (toutes les provinces)
+            <?php elseif (Auth::entite() !== null): ?>
+                <?= e(['ville' => 'Ville', 'territoire' => 'Territoire', 'commune' => 'Commune', 'secteur' => 'Secteur', 'chefferie' => 'Chefferie'][Auth::entite()['type']] ?? 'Entité') ?> :
+                <?= e(Auth::entite()['nom']) ?> · Province : <?= e($u['province_nom'] ?? '—') ?>
+                <?= Auth::aRole('ops_provincial') ? '· vos enregistrements' : '' ?>
             <?php elseif (Auth::aRole('ops_provincial')): ?>
                 vos enregistrements · Province : <?= e($u['province_nom'] ?? '—') ?>
             <?php else: ?>

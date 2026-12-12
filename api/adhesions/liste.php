@@ -24,6 +24,11 @@ try {
         $conditions[] = 'a.province_id = :province';
         $params[':province'] = $provinceSession;
     }
+    [$filtreEntite, $paramsEntite] = filtre_entite_membres('m');
+    if ($filtreEntite !== '') {
+        $conditions[] = substr($filtreEntite, 5);
+        $params += $paramsEntite;
+    }
     if (Auth::aRole('ops_provincial')) {
         $conditions[] = 'a.created_by = :ops_id';
         $params[':ops_id'] = Auth::id();

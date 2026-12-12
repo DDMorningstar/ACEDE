@@ -33,6 +33,9 @@ if ($id <= 0 || !isset($permissions[$action])) {
     Response::error('Requête invalide.');
 }
 requirePermission($permissions[$action]);
+if (Auth::entite() !== null) {
+    Response::forbidden('La gestion des comptes est réservée aux niveaux national et provincial.');
+}
 
 if ($id === Auth::id() && in_array($action, ['bloquer', 'supprimer'], true)) {
     Response::error('Vous ne pouvez pas effectuer cette action sur votre propre compte.');

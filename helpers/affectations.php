@@ -48,6 +48,9 @@ function affectation_structure_autorisee(PDO $pdo, int $structureId): ?array
     if ($provinceSession !== null && (int) $structure['province_id'] !== $provinceSession) {
         return null; // structure nationale ou d'une autre province
     }
+    if (Auth::entite() !== null) {
+        return null; // niveaux 3 et 4 : consultation seulement
+    }
     return $structure;
 }
 

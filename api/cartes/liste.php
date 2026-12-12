@@ -30,6 +30,11 @@ try {
         $conditions[] = 'm.province_id = :province';
         $params[':province'] = $provinceSession;
     }
+    [$filtreEntite, $paramsEntite] = filtre_entite_membres('m');
+    if ($filtreEntite !== '') {
+        $conditions[] = substr($filtreEntite, 5);
+        $params += $paramsEntite;
+    }
     if ($q !== '') {
         $conditions[] = '(m.nom LIKE :q1 OR m.postnom LIKE :q2 OR m.prenom LIKE :q3
                           OR m.numero_national LIKE :q4 OR c.numero_carte LIKE :q5)';

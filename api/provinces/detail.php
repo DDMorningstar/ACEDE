@@ -14,6 +14,9 @@ require_once HELPERS_PATH . '/analyse_provinces.php';
 
 requirePermission('rapports.voir');
 
+if (Auth::entite() !== null) {
+    Response::forbidden('La situation de la province est réservée aux comptes nationaux et provinciaux.');
+}
 $provinceSession = provinceAutorisee();
 $id = $provinceSession ?? (int) ($_GET['id'] ?? 0);
 if ($provinceSession !== null && isset($_GET['id']) && (int) $_GET['id'] !== $provinceSession) {

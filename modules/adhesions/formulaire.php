@@ -125,6 +125,39 @@ require TEMPLATES_PATH . '/header.php';
             </div>
         </div>
 
+        <!-- Lieu d'enregistrement (niveaux 3 et 4 de l'administration) -->
+        <hr class="formulaire-separateur">
+        <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+            <h3 class="h6 fw-semibold mb-0">Lieu d'enregistrement</h3>
+            <span class="text-muted small">Entité (ville/commune ou territoire/secteur) qui suit ce membre dans la province d'enregistrement</span>
+        </div>
+        <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Milieu d'enregistrement" id="groupeMilieuEnr">
+            <input type="radio" class="btn-check" name="enr_milieu" id="enrUrbain" value="urbain" checked>
+            <label class="btn btn-outline-primary" for="enrUrbain"><i class="bi bi-buildings me-1"></i>Urbain</label>
+            <input type="radio" class="btn-check" name="enr_milieu" id="enrRural" value="rural">
+            <label class="btn btn-outline-primary" for="enrRural"><i class="bi bi-tree me-1"></i>Rural</label>
+        </div>
+        <div class="row g-3" id="blocEnrUrbain">
+            <div class="col-12 col-md-4">
+                <label class="form-label">Ville</label>
+                <select class="form-select" id="champEnrVille"><option value="">—</option></select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label">Commune</label>
+                <select class="form-select" id="champEnrCommune"><option value="">—</option></select>
+            </div>
+        </div>
+        <div class="row g-3 d-none" id="blocEnrRural">
+            <div class="col-12 col-md-4">
+                <label class="form-label">Territoire</label>
+                <select class="form-select" id="champEnrTerritoire"><option value="">—</option></select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label">Secteur / Chefferie</label>
+                <select class="form-select" id="champEnrSecteurChefferie"><option value="">—</option></select>
+            </div>
+        </div>
+
         <!-- Origine (indépendante de la province d'enregistrement et de la résidence) -->
         <hr class="formulaire-separateur">
         <div class="d-flex align-items-baseline gap-2 mb-2">
@@ -366,6 +399,97 @@ ob_start();
     var selVillage = document.getElementById('champVillage');
     var selOrigineProvince = document.getElementById('champOrigineProvince');
 
+    // ------------------------------------------------------------------
+    // Lieu d'enregistrement : ville → commune (urbain) ou territoire →
+    // secteur/chefferie (rural). Verrouillé pour les comptes d'entité.
+    // ------------------------------------------------------------------
+    var ENTITE_COMPTE = <?= json_encode(Auth::entite(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+    var selEnrVille = document.getElementById('champEnrVille');
+    var selEnrCommune = document.getElementById('champEnrCommune');
+    var selEnrTerritoire = document.getElementById('champEnrTerritoire');
+    var selEnrSecChef = document.getElementById('champEnrSecteurChefferie');
+
+    function milieuEnr() { return document.getElementById('enrRural').checked ? 'rural' : 'urbain'; }
+    function afficherMilieuEnr() {
+        var rural = milieuEnr() === 'rural';
+        document.getElementById('blocEnrUrbain').classList.toggle('d-none', rural);
+        document.getElementById('blocEnrRural').classList.toggle('d-none', !rural);
+    }
+
+    function chargerSecChef(select, territoireId, valeur) {
+        select.innerHTML = '<option value="">—</option>';
+        if (!territoireId) { return Promise.resolve(); }
+        var charger = function (niveau, prefixe, libelle) {
+            return App.ajax('api/territoire/options.php?niveau=' + niveau + '&parent=territoire_id&parent_id=' + territoireId, { silencieux: true })
+                .then(function (rep) {
+                    if (!rep.success || !rep.data.length) { return; }
+                    var groupe = document.createElement('optgroup');
+                    groupe.label = libelle;
+                    rep.data.forEach(function (o) {
+                        var opt = document.createElement('option');
+                        opt.value = prefixe + o.id; opt.textContent = o.nom;
+                        if (valeur === opt.value) { opt.selected = true; }
+                        groupe.appendChild(opt);
+                    });
+                    select.appendChild(groupe);
+                });
+        };
+        return charger('secteurs', 's-', 'Secteurs').then(function () { return charger('chefferies', 'c-', 'Chefferies'); });
+    }
+
+    function chargerEnregistrement(pre) {
+        pre = pre || {};
+        // Compte de ville ou de territoire : ses sous-entités seulement
+        if (ENTITE_COMPTE && ENTITE_COMPTE.type === 'ville' && !pre.ville_id) { pre.ville_id = ENTITE_COMPTE.id; }
+        if (ENTITE_COMPTE && ENTITE_COMPTE.type === 'territoire' && !pre.territoire_id) { pre.territoire_id = ENTITE_COMPTE.id; }
+        var pid = selProvince.value;
+        var preSecChef = pre.secteur_id ? 's-' + pre.secteur_id : (pre.chefferie_id ? 'c-' + pre.chefferie_id : '');
+        return Promise.all([
+            chargerOptions(selEnrVille, 'villes', 'province_id', pid, pre.ville_id),
+            chargerOptions(selEnrTerritoire, 'territoires', 'province_id', pid, pre.territoire_id)
+        ]).then(function () {
+            return Promise.all([
+                selEnrVille.value
+                    ? chargerOptions(selEnrCommune, 'communes', 'ville_id', selEnrVille.value, pre.commune_id)
+                    : chargerOptions(selEnrCommune, 'communes', 'province_id', pid, pre.commune_id),
+                chargerSecChef(selEnrSecChef, selEnrTerritoire.value, preSecChef)
+            ]);
+        }).then(verrouillerEntite);
+    }
+
+    /** Comptes de ville/territoire/commune/secteur : impose leur entité. */
+    function verrouillerEntite() {
+        if (!ENTITE_COMPTE) { return; }
+        var t = ENTITE_COMPTE.type, id = String(ENTITE_COMPTE.id);
+        var rural = t === 'territoire' || t === 'secteur' || t === 'chefferie';
+        document.getElementById(rural ? 'enrRural' : 'enrUrbain').checked = true;
+        document.querySelectorAll('#groupeMilieuEnr input').forEach(function (r) { r.disabled = true; });
+        afficherMilieuEnr();
+        var fixer = function (select, valeur) {
+            if (!Array.prototype.some.call(select.options, function (o) { return o.value === valeur; })) {
+                var opt = document.createElement('option');
+                opt.value = valeur; opt.textContent = ENTITE_COMPTE.nom;
+                select.appendChild(opt);
+            }
+            select.value = valeur;
+            select.disabled = true;
+        };
+        if (t === 'ville') { fixer(selEnrVille, id); }
+        if (t === 'territoire') { fixer(selEnrTerritoire, id); }
+        if (t === 'commune') { fixer(selEnrCommune, id); selEnrVille.disabled = true; }
+        if (t === 'secteur') { fixer(selEnrSecChef, 's-' + id); selEnrTerritoire.disabled = true; }
+        if (t === 'chefferie') { fixer(selEnrSecChef, 'c-' + id); selEnrTerritoire.disabled = true; }
+    }
+
+    document.getElementById('enrUrbain').addEventListener('change', afficherMilieuEnr);
+    document.getElementById('enrRural').addEventListener('change', afficherMilieuEnr);
+    selEnrVille.addEventListener('change', function () {
+        chargerOptions(selEnrCommune, 'communes', selEnrVille.value ? 'ville_id' : 'province_id',
+                       selEnrVille.value || selProvince.value);
+    });
+    selEnrTerritoire.addEventListener('change', function () { chargerSecChef(selEnrSecChef, selEnrTerritoire.value); });
+    selProvince.addEventListener('change', function () { chargerEnregistrement(); });
+
     // Secteurs ET chefferies d'un territoire, fusionnés dans une seule liste
     // (valeurs préfixées s-/c- pour distinguer les deux tables).
     function chargerSecteursChefferies(territoireId, valeurSelectionnee) {
@@ -476,7 +600,8 @@ ob_start();
     // ------------------------------------------------------------------
     function prefixer() {
         if (!membreId) {
-            if (selProvince.value) { surChangementProvince(); }
+            if (selProvince.value) { surChangementProvince(); chargerEnregistrement(); }
+            else { verrouillerEntite(); }
             return;
         }
         App.ajax('api/membres/detail.php?id=' + membreId).then(function (rep) {
@@ -506,6 +631,13 @@ ob_start();
             var a = d.adresses[0] || {};
             surChangementProvince({
                 ville_id: a.ville_id, commune_id: a.commune_id, quartier_id: a.quartier_id
+            });
+
+            if (m.enr_milieu === 'rural') { document.getElementById('enrRural').checked = true; }
+            afficherMilieuEnr();
+            chargerEnregistrement({
+                ville_id: m.enr_ville_id, commune_id: m.enr_commune_id, territoire_id: m.enr_territoire_id,
+                secteur_id: m.enr_secteur_id, chefferie_id: m.enr_chefferie_id
             });
 
             var o = d.origine || {};
@@ -581,6 +713,16 @@ ob_start();
         fd.append('province_id', selProvince.value);
         fd.append('adresse', JSON.stringify(adresse));
         fd.append('origine', JSON.stringify(origine));
+        var enrRural = milieuEnr() === 'rural';
+        var scEnr = selEnrSecChef.value;
+        fd.append('enregistrement', JSON.stringify({
+            milieu: milieuEnr(),
+            ville_id: enrRural ? '' : selEnrVille.value,
+            commune_id: enrRural ? '' : selEnrCommune.value,
+            territoire_id: enrRural ? selEnrTerritoire.value : '',
+            secteur_id: enrRural && scEnr.indexOf('s-') === 0 ? scEnr.slice(2) : '',
+            chefferie_id: enrRural && scEnr.indexOf('c-') === 0 ? scEnr.slice(2) : ''
+        }));
 
         var photo = document.getElementById('champPhoto');
         if (photo && photo.files && photo.files[0]) {

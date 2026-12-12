@@ -76,5 +76,32 @@ function charger_membre_autorise(PDO $pdo, int $membreId): ?array
     if (Auth::aRole('ops_provincial') && (int) $membre['created_by'] !== Auth::id()) {
         return null;
     }
+    // Comptes de niveau 3 ou 4 : membre enregistré dans leur entité
+    $entite = Auth::entite();
+    if ($entite !== null && (int) ($membre['enr_' . $entite['type'] . '_id'] ?? 0) !== (int) $entite['id']) {
+        return null;
+    }
     return $membre;
+}
+
+/**
+ * Restriction SQL des membres à l'entité du compte (niveau 3 ou 4).
+ * Retourne [fragment commençant par « AND », paramètres] ; vide pour les
+ * comptes nationaux et provinciaux (la province est filtrée à part).
+ *
+ * @param string $alias alias SQL de la table membres
+ * @return array{0: string, 1: array}
+ */
+function filtre_entite_membres(string $alias = 'm', string $parametre = ':entite_portee'): array
+{
+    $entite = Auth::entite();
+    if ($entite === null) {
+        return ['', []];
+    }
+    $colonnes = ['ville' => 'enr_ville_id', 'territoire' => 'enr_territoire_id', 'commune' => 'enr_commune_id',
+                 'secteur' => 'enr_secteur_id', 'chefferie' => 'enr_chefferie_id'];
+    if (!isset($colonnes[$entite['type']]) || !preg_match('/^[a-z]+$/', $alias) || !preg_match('/^:[a-z_]+$/', $parametre)) {
+        return [' AND 1 = 0', []];
+    }
+    return [' AND ' . $alias . '.' . $colonnes[$entite['type']] . ' = ' . $parametre, [$parametre => (int) $entite['id']]];
 }

@@ -36,7 +36,8 @@ if (!$carte) {
     exit('Carte introuvable.');
 }
 $provinceSession = Auth::provinceAutorisee();
-if ($provinceSession !== null && (int) $carte['province_id'] !== $provinceSession) {
+if (($provinceSession !== null && (int) $carte['province_id'] !== $provinceSession)
+    || (Auth::entite() !== null && !charger_membre_autorise($pdo, (int) $carte['mid']))) {
     http_response_code(403);
     exit('Cette carte n\'appartient pas à votre province.');
 }

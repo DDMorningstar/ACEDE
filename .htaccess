@@ -121,6 +121,7 @@ Options -Indexes -MultiViews
 
     RewriteRule ^adhesions/?$ modules/adhesions/index.php [END,QSA]
     RewriteRule ^adhesions/formulaire/?$ modules/adhesions/formulaire.php [END,QSA]
+    RewriteRule ^adhesions/formulaire-imprimable/?$ modules/adhesions/imprimable.php [END,QSA]
     RewriteRule ^adhesions/formulaire/([0-9]+)/?$ modules/adhesions/formulaire.php?membre_id=$1 [END,QSA]
 
     RewriteRule ^validation/?$ modules/validation/index.php [END,QSA]
