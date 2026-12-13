@@ -87,6 +87,7 @@ try {
 }
 
 $urlZip = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'zip']);
+$urlZipPdf = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'zip_pdf']);
 $urlRecto = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'recto']);
 $urlVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'verso']);
 $urlApercuRecto = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 'recto', 'apercu' => 1, 'v' => time()]);
@@ -150,7 +151,8 @@ $urlApercuVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 've
     <div class="barre-outils">
         <button type="button" id="btnImprimer">Imprimer</button>
         <?php if ($fichiers): ?>
-            <a class="zip" href="<?= e($urlZip) ?>">Télécharger le dossier ZIP</a>
+            <a class="zip" href="<?= e($urlZip) ?>">Télécharger ZIP (PNG)</a>
+            <a class="zip" href="<?= e($urlZipPdf) ?>">Télécharger ZIP (PDF)</a>
             <a class="secondaire" href="<?= e($urlRecto) ?>">Recto PNG</a>
             <a class="secondaire" href="<?= e($urlVerso) ?>">Verso PNG</a>
         <?php endif; ?>
@@ -179,10 +181,11 @@ $urlApercuVerso = url('api/cartes/telecharger', ['id' => $carteId, 'type' => 've
             </div>
         </div>
         <div class="aide">
-            Le ZIP contient&nbsp;:
+            Le ZIP (PNG) contient&nbsp;:
             <code><?= e(basename(dirname($fichiers['zip']))) ?>/<?= e($fichiers['file_base']) ?>_recto.png</code>
             &amp;
             <code><?= e($fichiers['file_base']) ?>_verso.png</code>
+            — le ZIP (PDF) contient les mêmes faces en PDF au format carte (85,6 × 54 mm).
         </div>
     <?php endif; ?>
 

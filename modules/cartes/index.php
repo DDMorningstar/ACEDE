@@ -107,8 +107,10 @@ ob_start();
                             + ' href="' + App.baseUrl + '/cartes/imprimer/' + m.carte_id + '">'
                             + '<i class="bi bi-printer"></i></a>';
                     }
-                    actions += '<a class="btn btn-success" href="' + zipUrl + '" title="Télécharger ZIP recto/verso">'
-                        + '<i class="bi bi-file-zip me-1"></i>ZIP</a></div>';
+                    actions += '<a class="btn btn-success" href="' + zipUrl + '" title="Télécharger ZIP recto/verso (PNG)">'
+                        + '<i class="bi bi-file-zip me-1"></i>PNG</a>'
+                        + '<a class="btn btn-danger" href="' + zipUrl + '_pdf" title="Télécharger ZIP recto/verso (PDF)">'
+                        + '<i class="bi bi-file-earmark-pdf me-1"></i>PDF</a></div>';
 
                     return '<tr>'
                         + '<td class="fw-semibold">' + App.esc(m.numero_court || m.numero_national) + '</td>'

@@ -1,7 +1,7 @@
 <?php
 /**
  * ACEDE — Téléchargement carte (recto / verso / zip)
- * GET /api/cartes/telecharger.php?id=N&type=zip|recto|verso
+ * GET /api/cartes/telecharger.php?id=N&type=zip|zip_pdf|recto|verso
  * GET /api/cartes/telecharger.php?membre_id=N&type=zip
  *
  * Assure la fiche carte si besoin, génère les PNG, envoie le fichier.
@@ -19,8 +19,8 @@ $membreIdParam = (int) ($_GET['membre_id'] ?? 0);
 $type = strtolower((string) ($_GET['type'] ?? 'zip'));
 // apercu=1 : affichage dans une balise <img> (fichier déjà généré, sans
 // nouvelle génération ni entrée de journal à chaque affichage)
-$apercu = !empty($_GET['apercu']) && $type !== 'zip';
-if (!in_array($type, ['zip', 'recto', 'verso'], true) || ($carteId <= 0 && $membreIdParam <= 0)) {
+$apercu = !empty($_GET['apercu']) && in_array($type, ['recto', 'verso'], true);
+if (!in_array($type, ['zip', 'zip_pdf', 'recto', 'verso'], true) || ($carteId <= 0 && $membreIdParam <= 0)) {
     Response::error('Paramètres invalides.', 400);
 }
 
@@ -112,14 +112,13 @@ try {
         'url_verification' => route('verifier', ['jeton' => $carte['jeton_qr']]),
     ]);
 
-    $cle = $type === 'zip' ? 'zip' : $type;
-    $relatif = $fichiers[$cle];
+    $relatif = $fichiers[$type];
     $absolu = ROOT_PATH . '/' . $relatif;
     if (!is_file($absolu)) {
         Response::serverError('Fichier introuvable après génération.');
     }
 
-    $mime = $type === 'zip' ? 'application/zip' : 'image/png';
+    $mime = in_array($type, ['zip', 'zip_pdf'], true) ? 'application/zip' : 'image/png';
     $nomTelechargement = basename($absolu);
 
     if (!$apercu) {

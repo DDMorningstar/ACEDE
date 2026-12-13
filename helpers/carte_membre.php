@@ -319,6 +319,59 @@ function assurer_carte_membre(PDO $pdo, int $membreId): array
 }
 
 /**
+ * Convertit une face de carte PNG en PDF d'une page au format CR80
+ * (85,6 × 54 mm), image JPEG pleine résolution (aucune bibliothèque externe).
+ */
+function carte_png_vers_pdf(string $pngAbs, string $pdfAbs, int $qualite = 95): void
+{
+    $img = imagecreatefrompng($pngAbs);
+    if (!$img) {
+        throw new RuntimeException('Lecture de l\'image de carte impossible.');
+    }
+    $w = imagesx($img);
+    $h = imagesy($img);
+    // Fond blanc sous la transparence éventuelle avant passage en JPEG
+    $fond = imagecreatetruecolor($w, $h);
+    imagefill($fond, 0, 0, imagecolorallocate($fond, 255, 255, 255));
+    imagecopy($fond, $img, 0, 0, 0, 0, $w, $h);
+    imagedestroy($img);
+    ob_start();
+    imagejpeg($fond, null, $qualite);
+    $jpeg = (string) ob_get_clean();
+    imagedestroy($fond);
+
+    $pageW = 85.6 / 25.4 * 72; // points
+    $pageH = 54.0 / 25.4 * 72;
+    $contenu = sprintf("q %.2F 0 0 %.2F 0 0 cm /Im0 Do Q", $pageW, $pageH);
+
+    $objets = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>', $pageW, $pageH),
+        "<< /Type /XObject /Subtype /Image /Width $w /Height $h /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " . strlen($jpeg) . " >>\nstream\n" . $jpeg . "\nendstream",
+        '<< /Length ' . strlen($contenu) . " >>\nstream\n" . $contenu . "\nendstream",
+    ];
+
+    $pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+    $positions = [];
+    foreach ($objets as $i => $obj) {
+        $positions[] = strlen($pdf);
+        $pdf .= ($i + 1) . " 0 obj\n" . $obj . "\nendobj\n";
+    }
+    $xref = strlen($pdf);
+    $pdf .= "xref\n0 " . (count($objets) + 1) . "\n0000000000 65535 f \n";
+    foreach ($positions as $pos) {
+        $pdf .= sprintf("%010d 00000 n \n", $pos);
+    }
+    $pdf .= "trailer\n<< /Size " . (count($objets) + 1) . " /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n";
+
+    if (file_put_contents($pdfAbs, $pdf) === false) {
+        throw new RuntimeException('Écriture du PDF de carte impossible.');
+    }
+}
+
+
+/**
  * @param array $donnees cles: numero_court, nom_complet, fonction, province, date_adhesion,
  *                       photo, url_verification, membre_id, carte_id, categorie (optionnelle)
  * @return array{dossier:string,recto:string,verso:string,zip:string,file_base:string}
@@ -509,11 +562,29 @@ function generer_fichiers_carte_membre(array $donnees): array
     $zip->addFile($versoPathAbs, $dossierZip . '/' . $fileBase . '_verso.png');
     $zip->close();
 
+    // --- Version PDF (une page CR80 par face) + archive ZIP dédiée ---
+    $rectoPdfAbs = $dossier . '/' . $fileBase . '_recto.pdf';
+    $versoPdfAbs = $dossier . '/' . $fileBase . '_verso.pdf';
+    carte_png_vers_pdf($rectoPathAbs, $rectoPdfAbs);
+    carte_png_vers_pdf($versoPathAbs, $versoPdfAbs);
+
+    $zipPdfName = $fileBase . '_pdf.zip';
+    $zipPdfAbs = $dossier . '/' . $zipPdfName;
+    $zipPdfRel = 'uploads/cartes/' . $carteId . '/' . $zipPdfName;
+    $zipPdf = new ZipArchive();
+    if ($zipPdf->open($zipPdfAbs, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        throw new RuntimeException('Impossible de créer le fichier ZIP (PDF).');
+    }
+    $zipPdf->addFile($rectoPdfAbs, $dossierZip . '/' . $fileBase . '_recto.pdf');
+    $zipPdf->addFile($versoPdfAbs, $dossierZip . '/' . $fileBase . '_verso.pdf');
+    $zipPdf->close();
+
     return [
         'dossier' => $dossier,
         'recto' => $rectoPathRel,
         'verso' => $versoPathRel,
         'zip' => $zipRel,
+        'zip_pdf' => $zipPdfRel,
         'file_base' => $fileBase,
     ];
 }
