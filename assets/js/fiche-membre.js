@@ -72,6 +72,12 @@
                 + ' style="width:88px;height:104px;background:var(--surface-fond,#f4f6fb);">'
                 + '<i class="bi bi-person" style="font-size:2rem;"></i></div>';
 
+        if (m.photo && d.peut_modifier) {
+            photoHtml = '<div class="text-center">' + photoHtml
+                + '<button type="button" class="btn btn-link btn-sm text-danger p-0 mt-1 d-block mx-auto js-supprimer-photo"'
+                + ' data-membre="' + (+m.id) + '"><i class="bi bi-trash me-1"></i>Supprimer la photo</button></div>';
+        }
+
         var html = '<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">'
             + '<div class="d-flex gap-3 align-items-start">' + photoHtml
             + '<div><div class="h5 mb-0">' + App.esc([m.nom, m.postnom, m.prenom].filter(Boolean).join(' ')) + '</div>'
@@ -212,6 +218,29 @@
                         var ok = conteneur.querySelector('.js-categorie-ok');
                         if (ok) { ok.classList.toggle('d-none', !r.success); }
                         document.dispatchEvent(new CustomEvent('acede:membre-modifie', { detail: { id: +selCategorie.dataset.membre } }));
+                    });
+                });
+            }
+            // Suppression de la photo actuelle
+            var btnPhoto = rep.success ? conteneur.querySelector('.js-supprimer-photo') : null;
+            if (btnPhoto) {
+                btnPhoto.addEventListener('click', function () {
+                    App.confirmer(
+                        'Supprimer la photo ?',
+                        'La photo actuelle de ce membre sera effacée. Pensez à régénérer sa carte ensuite.',
+                        'Oui, supprimer',
+                        true
+                    ).then(function (ok) {
+                        if (!ok) { return; }
+                        App.ajax('api/membres/supprimer_photo.php', { method: 'POST', data: {
+                            id: +btnPhoto.dataset.membre
+                        } }).then(function (r) {
+                            App.toast(r.success ? 'success' : 'error', r.message);
+                            if (r.success) {
+                                document.dispatchEvent(new CustomEvent('acede:membre-modifie', { detail: { id: +btnPhoto.dataset.membre } }));
+                                App.ouvrirFicheMembre(btnPhoto.dataset.membre);
+                            }
+                        });
                     });
                 });
             }
