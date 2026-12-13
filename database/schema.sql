@@ -450,7 +450,7 @@ CREATE TABLE `membres` (
   `groupe_sanguin` ENUM('A+','A-','B+','B-','AB+','AB-','O+','O-') NULL,
   `signe_particulier` VARCHAR(255) NULL,
   `province_id` INT UNSIGNED NULL COMMENT 'Province d enregistrement (rattachement)',
-  `categorie` ENUM('effectif','cadre','fondateur','honneur') NOT NULL DEFAULT 'effectif' COMMENT 'Catégorie du membre',
+  `categorie` ENUM('effectif','cadre','fondateur','honneur','autorite_morale') NOT NULL DEFAULT 'effectif' COMMENT 'Catégorie du membre',
   `statut` ENUM('en_cours','actif','suspendu','radie','decede','archive') NOT NULL DEFAULT 'en_cours',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

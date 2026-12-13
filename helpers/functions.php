@@ -77,6 +77,7 @@ function categories_membre(): array
         'cadre'     => 'Cadre',
         'fondateur' => 'Membre fondateur',
         'honneur'   => 'Membre d\'honneur',
+        'autorite_morale' => 'Autorité morale',
     ];
 }
 

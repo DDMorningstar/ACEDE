@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-12-entites';
+    private const VERSION = '2026-12-13-autorite-morale';
 
     public static function executer(): void
     {
@@ -53,6 +53,26 @@ final class Migrations
         self::fonctionsGeneriques($pdo);
         self::retirerPseudoProvinceDirection($pdo);
         self::niveauxAdministration($pdo);
+        self::categorieAutoriteMorale($pdo);
+    }
+
+    /** Ajoute la catégorie « Autorité morale » à membres.categorie. */
+    private static function categorieAutoriteMorale(PDO $pdo): void
+    {
+        $stmt = $pdo->prepare(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'membres' AND COLUMN_NAME = 'categorie'"
+        );
+        $stmt->execute();
+        $type = (string) $stmt->fetchColumn();
+        if ($type === '' || strpos($type, "'autorite_morale'") !== false) {
+            return;
+        }
+        $pdo->exec(
+            "ALTER TABLE `membres`
+               MODIFY COLUMN `categorie` ENUM('effectif','cadre','fondateur','honneur','autorite_morale')
+                 NOT NULL DEFAULT 'effectif' COMMENT 'Catégorie du membre'"
+        );
     }
 
     /**
