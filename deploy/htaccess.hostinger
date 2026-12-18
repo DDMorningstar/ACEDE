@@ -113,6 +113,7 @@ Options -Indexes -MultiViews
     # ------------------------------------------------------------------
     RewriteRule ^connexion/?$ login.php [END,QSA]
     RewriteRule ^verifier/?$ verifier.php [END,QSA]
+    RewriteRule ^adherer/?$ adherer.php [END,QSA]
     RewriteRule ^tableau-de-bord/?$ index.php [END,QSA]
     RewriteRule ^$ index.php [END]
 

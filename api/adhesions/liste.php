@@ -58,7 +58,7 @@ try {
     $total = (int) $stmt->fetchColumn();
 
     $stmt = $pdo->prepare(
-        "SELECT a.id, a.numero_dossier, a.membre_id,
+        "SELECT a.id, a.numero_dossier, a.membre_id, a.source,
                 m.nom, m.postnom, m.prenom, m.sexe,
                 p.nom AS province,
                 s.code AS statut_code, s.libelle AS statut, s.couleur AS statut_couleur,

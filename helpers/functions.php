@@ -73,6 +73,7 @@ function asset_url(string $chemin): string
 function categories_membre(): array
 {
     return [
+        'sympathisant' => 'Sympathisant',
         'effectif'  => 'Membre effectif',
         'cadre'     => 'Cadre',
         'fondateur' => 'Membre fondateur',

@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-13-autorite-morale';
+    private const VERSION = '2026-12-18-adhesion-publique';
 
     public static function executer(): void
     {
@@ -54,6 +54,7 @@ final class Migrations
         self::retirerPseudoProvinceDirection($pdo);
         self::niveauxAdministration($pdo);
         self::categorieAutoriteMorale($pdo);
+        self::adhesionPublique($pdo);
     }
 
     /** Ajoute la catégorie « Autorité morale » à membres.categorie. */
@@ -218,6 +219,49 @@ final class Migrations
                             WHERE ma2.membre_id = ma.membre_id AND ma2.deleted_at IS NULL
                               AND ma2.territoire_id IS NOT NULL)
                AND NOT EXISTS (SELECT 1 FROM membre_origines mo WHERE mo.membre_id = ma.membre_id)"
+        );
+    }
+
+    /**
+     * Adhésion publique en ligne : catégorie « Sympathisant », origine et
+     * consentement des dossiers, journal anti-abus des demandes publiques.
+     */
+    private static function adhesionPublique(PDO $pdo): void
+    {
+        $stmt = $pdo->query(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'membres' AND COLUMN_NAME = 'categorie'"
+        );
+        $type = (string) $stmt->fetchColumn();
+        if ($type !== '' && strpos($type, 'sympathisant') === false) {
+            $pdo->exec(
+                "ALTER TABLE `membres` MODIFY COLUMN `categorie`
+                   ENUM('sympathisant','effectif','cadre','fondateur','honneur','autorite_morale')
+                   NOT NULL DEFAULT 'effectif' COMMENT 'Catégorie du membre'"
+            );
+        }
+        if (!self::colonneExiste($pdo, 'adhesions', 'source')) {
+            $pdo->exec(
+                "ALTER TABLE `adhesions`
+                   ADD COLUMN `source` ENUM('agent','en_ligne') NOT NULL DEFAULT 'agent'
+                     COMMENT 'Saisi par un agent ou demandé en ligne par le membre',
+                   ADD COLUMN `consentement_le` DATETIME NULL
+                     COMMENT 'Acceptation des statuts et du traitement des données',
+                   ADD KEY `idx_adhesions_source` (`source`)"
+            );
+        }
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `demandes_publiques` (
+               `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+               `ip` VARCHAR(45) NULL,
+               `telephone` VARCHAR(30) NULL,
+               `adhesion_id` INT UNSIGNED NULL,
+               `cree_le` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+               PRIMARY KEY (`id`),
+               KEY `idx_dp_ip` (`ip`, `cree_le`),
+               KEY `idx_dp_tel` (`telephone`, `cree_le`)
+             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+               COMMENT='Journal des demandes d adhésion en ligne (limitation des abus)'"
         );
     }
 }

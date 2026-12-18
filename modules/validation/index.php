@@ -183,7 +183,8 @@ ob_start();
             corps.innerHTML = lignes.map(function (a) {
                 var nomComplet = [a.nom, a.postnom, a.prenom].filter(Boolean).join(' ');
                 return '<tr>'
-                    + '<td class="fw-semibold">' + App.esc(a.numero_dossier) + '</td>'
+                    + '<td class="fw-semibold">' + App.esc(a.numero_dossier)
+                    + (a.source === 'en_ligne' ? ' <span class="badge text-bg-info" title="Demande déposée par le membre sur la page publique : vérifiez l\'identité"><i class="bi bi-globe"></i> En ligne</span>' : '') + '</td>'
                     + '<td>' + App.esc(nomComplet) + '</td>'
                     + '<td>' + App.esc(a.province || '—') + '</td>'
                     + '<td>' + App.badge(a.statut, a.statut_couleur)

@@ -134,7 +134,8 @@ ob_start();
                         ? '<div class="small text-danger">' + App.esc(a.motif_rejet) + '</div>' : '';
 
                     return '<tr>'
-                        + '<td class="fw-semibold">' + App.esc(a.numero_dossier) + '</td>'
+                        + '<td class="fw-semibold">' + App.esc(a.numero_dossier)
+                        + (a.source === 'en_ligne' ? ' <span class="badge text-bg-info" title="Demande déposée par le membre sur la page publique"><i class="bi bi-globe"></i> En ligne</span>' : '') + '</td>'
                         + '<td>' + App.esc(nomComplet) + '</td>'
                         + '<td>' + App.esc(a.province || '—') + '</td>'
                         + '<td>' + App.badge(a.statut, a.statut_couleur) + rejet + '</td>'

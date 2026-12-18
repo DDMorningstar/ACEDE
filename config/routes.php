@@ -11,6 +11,7 @@ return [
     'dashboard'           => '/tableau-de-bord',
     'login'               => '/connexion',
     'verifier'            => '/verifier',
+    'adherer'             => '/adherer',
 
     'membres'             => '/membres',
     'membres.imprimer'    => '/membres/imprimer/{id}',

@@ -92,6 +92,9 @@ $jetonCsrf = Csrf::token();
             <p class="text-center small mt-4 mb-0" style="color: var(--texte-secondaire);">
                 <i class="bi bi-shield-lock me-1"></i>Accès réservé aux responsables autorisés du parti
             </p>
+            <p class="text-center small mt-2 mb-0">
+                Pas encore membre ? <a href="<?= e(route('adherer')) ?>" class="fw-semibold">Adhérer en ligne</a>
+            </p>
         </div>
     </div>
 </div>
