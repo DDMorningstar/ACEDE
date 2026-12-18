@@ -138,7 +138,13 @@ $logoUrl = ($logoParti && is_file(ROOT_PATH . '/' . ltrim((string) $logoParti, '
                 <select class="form-select" id="territoire" name="territoire_id"><option value="">—</option></select></div>
             <div class="col-12 col-md-6 js-rural d-none"><label class="form-label" for="secteurChefferie">Secteur / Chefferie</label>
                 <select class="form-select" id="secteurChefferie" name="secteur_chefferie"><option value="">—</option></select></div>
-            <div class="col-12 col-md-6"><label class="form-label" for="quartier" id="libelleQuartier">Quartier</label>
+            <div class="col-12 col-md-6 js-urbain"><label class="form-label" for="quartierId">Quartier</label>
+                <select class="form-select" id="quartierId" name="quartier_id"><option value="">—</option></select></div>
+            <div class="col-12 col-md-6 js-rural d-none"><label class="form-label" for="groupement">Groupement</label>
+                <select class="form-select" id="groupement" name="groupement_id"><option value="">—</option></select></div>
+            <div class="col-12 col-md-6 js-rural d-none"><label class="form-label" for="village">Village</label>
+                <select class="form-select" id="village" name="village_id"><option value="">—</option></select></div>
+            <div class="col-12 col-md-6"><label class="form-label" for="quartier" id="libelleQuartier">Autre quartier (s'il n'est pas dans la liste)</label>
                 <input class="form-control" id="quartier" name="quartier" maxlength="120"></div>
             <div class="col-8 col-md-4"><label class="form-label" for="avenue">Avenue</label>
                 <input class="form-control" id="avenue" name="avenue" maxlength="150"></div>
@@ -154,6 +160,12 @@ $logoUrl = ($logoParti && is_file(ROOT_PATH . '/' . ltrim((string) $logoParti, '
                 </select></div>
             <div class="col-12 col-md-6"><label class="form-label" for="origineTerritoire">Territoire d'origine</label>
                 <select class="form-select" id="origineTerritoire" name="origine_territoire_id"><option value="">—</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label" for="origineSC">Secteur / Chefferie</label>
+                <select class="form-select" id="origineSC" name="origine_secteur_chefferie"><option value="">—</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label" for="origineGroupement">Groupement</label>
+                <select class="form-select" id="origineGroupement" name="origine_groupement_id"><option value="">—</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label" for="origineVillage">Village</label>
+                <select class="form-select" id="origineVillage" name="origine_village_id"><option value="">—</option></select></div>
         </div>
 
         <div class="etape"><span>5</span><h2>Contacts et activité</h2></div>
@@ -234,32 +246,65 @@ $logoUrl = ($logoParti && is_file(ROOT_PATH . '/' . ltrim((string) $logoParti, '
     function majMilieu() {
         document.querySelectorAll('.js-urbain').forEach(function (el) { el.classList.toggle('d-none', rural()); });
         document.querySelectorAll('.js-rural').forEach(function (el) { el.classList.toggle('d-none', !rural()); });
-        $('libelleQuartier').textContent = rural() ? 'Village / localité' : 'Quartier';
+        $('libelleQuartier').textContent = rural() ? 'Autre village / localité (s\'il n\'est pas dans la liste)' : 'Autre quartier (s\'il n\'est pas dans la liste)';
     }
     $('milieuUrbain').addEventListener('change', majMilieu);
     $('milieuRural').addEventListener('change', majMilieu);
 
     $('province').addEventListener('change', function () {
-        [$('ville'), $('commune'), $('territoire'), $('secteurChefferie')].forEach(vider);
+        [$('ville'), $('commune'), $('quartierId'), $('territoire'), $('secteurChefferie'), $('groupement'), $('village')].forEach(vider);
         var p = this.value;
         remplir($('ville'), 'villes', p);
         remplir($('commune'), 'communes', p);
         remplir($('territoire'), 'territoires', p);
         if (!$('origineProvince').value) { $('origineProvince').value = p; $('origineProvince').dispatchEvent(new Event('change')); }
     });
+    // Secteur ou chefferie (valeur « s-12 » / « c-7 ») -> groupements -> villages
+    function remplirGroupements(select, valeurSC) {
+        var m = /^([sc])-(\d+)$/.exec(valeurSC || '');
+        if (!m) { return Promise.resolve(); }
+        return remplir(select, m[1] === 's' ? 'groupements_secteur' : 'groupements_chefferie', m[2]);
+    }
+    $('commune').addEventListener('change', function () {
+        vider($('quartierId'));
+        remplir($('quartierId'), 'quartiers', this.value);
+    });
+    $('secteurChefferie').addEventListener('change', function () {
+        [$('groupement'), $('village')].forEach(vider);
+        remplirGroupements($('groupement'), this.value);
+    });
+    $('groupement').addEventListener('change', function () {
+        vider($('village'));
+        remplir($('village'), 'villages', this.value);
+    });
+    $('origineTerritoire').addEventListener('change', function () {
+        [$('origineSC'), $('origineGroupement'), $('origineVillage')].forEach(vider);
+        var t = this.value;
+        remplir($('origineSC'), 'secteurs', t, 's-', 'Secteurs').then(function () {
+            return remplir($('origineSC'), 'chefferies', t, 'c-', 'Chefferies');
+        });
+    });
+    $('origineSC').addEventListener('change', function () {
+        [$('origineGroupement'), $('origineVillage')].forEach(vider);
+        remplirGroupements($('origineGroupement'), this.value);
+    });
+    $('origineGroupement').addEventListener('change', function () {
+        vider($('origineVillage'));
+        remplir($('origineVillage'), 'villages', this.value);
+    });
     $('ville').addEventListener('change', function () {
-        vider($('commune'));
+        [$('commune'), $('quartierId')].forEach(vider);
         if (this.value) { remplir($('commune'), 'communes_ville', this.value); } else { remplir($('commune'), 'communes', $('province').value); }
     });
     $('territoire').addEventListener('change', function () {
-        vider($('secteurChefferie'));
+        [$('secteurChefferie'), $('groupement'), $('village')].forEach(vider);
         var t = this.value;
         remplir($('secteurChefferie'), 'secteurs', t, 's-', 'Secteurs').then(function () {
             return remplir($('secteurChefferie'), 'chefferies', t, 'c-', 'Chefferies');
         });
     });
     $('origineProvince').addEventListener('change', function () {
-        vider($('origineTerritoire'));
+        [$('origineTerritoire'), $('origineSC'), $('origineGroupement'), $('origineVillage')].forEach(vider);
         remplir($('origineTerritoire'), 'territoires', this.value);
     });
     $('pieceType').addEventListener('change', function () { $('pieceNumero').disabled = this.value === 'aucune'; });

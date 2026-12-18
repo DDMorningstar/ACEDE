@@ -106,11 +106,39 @@ if (!$erreurs) {
         }
     }
 }
+// Quartier, groupement et village choisis dans les listes : chacun doit
+// appartenir au niveau au-dessus, sinon il est ignoré (le texte libre reste).
+$lieu = ['quartier_id' => null, 'groupement_id' => null, 'village_id' => null];
+if ($milieu === 'urbain' && $enr['commune_id']) {
+    $q = $verifier('SELECT id, commune_id FROM quartiers WHERE id = :id AND deleted_at IS NULL', (int) ($d['quartier_id'] ?? 0));
+    if ($q && (int) $q['commune_id'] === $enr['commune_id']) { $lieu['quartier_id'] = (int) $q['id']; }
+} elseif ($milieu === 'rural' && ($enr['secteur_id'] || $enr['chefferie_id'])) {
+    $g = $verifier('SELECT id, secteur_id, chefferie_id FROM groupements WHERE id = :id AND deleted_at IS NULL', (int) ($d['groupement_id'] ?? 0));
+    if ($g && ($enr['secteur_id'] ? (int) $g['secteur_id'] === $enr['secteur_id'] : (int) $g['chefferie_id'] === $enr['chefferie_id'])) {
+        $lieu['groupement_id'] = (int) $g['id'];
+        $v = $verifier('SELECT id, groupement_id FROM villages WHERE id = :id AND deleted_at IS NULL', (int) ($d['village_id'] ?? 0));
+        if ($v && (int) $v['groupement_id'] === $lieu['groupement_id']) { $lieu['village_id'] = (int) $v['id']; }
+    }
+}
 $origineProvinceId = (int) ($d['origine_province_id'] ?? 0) ?: null;
 $origineTerritoireId = (int) ($d['origine_territoire_id'] ?? 0) ?: null;
 if ($origineTerritoireId) {
     $t = $verifier('SELECT province_id FROM territoires WHERE id = :id AND deleted_at IS NULL', $origineTerritoireId);
     if (!$t || (int) $t['province_id'] !== (int) $origineProvinceId) { $origineTerritoireId = null; }
+}
+$origine = ['secteur_id' => null, 'chefferie_id' => null, 'groupement_id' => null, 'village_id' => null];
+if ($origineTerritoireId && preg_match('/^([sc])-(\d+)$/', (string) ($d['origine_secteur_chefferie'] ?? ''), $m)) {
+    $col = $m[1] === 's' ? 'secteur_id' : 'chefferie_id';
+    $sc = $verifier('SELECT id, territoire_id FROM `' . ($m[1] === 's' ? 'secteurs' : 'chefferies') . '` WHERE id = :id AND deleted_at IS NULL', (int) $m[2]);
+    if ($sc && (int) $sc['territoire_id'] === $origineTerritoireId) {
+        $origine[$col] = (int) $sc['id'];
+        $g = $verifier('SELECT id, secteur_id, chefferie_id FROM groupements WHERE id = :id AND deleted_at IS NULL', (int) ($d['origine_groupement_id'] ?? 0));
+        if ($g && (int) $g[$col] === $origine[$col]) {
+            $origine['groupement_id'] = (int) $g['id'];
+            $v = $verifier('SELECT id, groupement_id FROM villages WHERE id = :id AND deleted_at IS NULL', (int) ($d['origine_village_id'] ?? 0));
+            if ($v && (int) $v['groupement_id'] === $origine['groupement_id']) { $origine['village_id'] = (int) $v['id']; }
+        }
+    }
 }
 if ($erreurs) {
     Response::validation($erreurs, 'Vérifiez les champs signalés.');
@@ -165,20 +193,29 @@ try {
     // Résidence (texte libre pour le quartier ou le village)
     $quartier = $val('quartier', 120);
     $avenue = $val('avenue', 150);
-    if ($quartier !== '' || $avenue !== '' || $enr['commune_id'] || $enr['ville_id']) {
+    if ($quartier !== '' || $avenue !== '' || $enr['commune_id'] || $enr['ville_id'] || $enr['territoire_id']) {
         $stmt = $pdo->prepare(
-            'INSERT INTO membre_adresses (membre_id, type, province_id, ville_id, commune_id, avenue_texte, numero, reference, est_principale)
-             VALUES (:m, \'residence\', :p, :v, :c, :av, :num, :ref, 1)'
+            'INSERT INTO membre_adresses (membre_id, type, province_id, ville_id, commune_id, quartier_id,
+                                          territoire_id, secteur_id, chefferie_id, groupement_id, village_id,
+                                          avenue_texte, numero, reference, est_principale)
+             VALUES (:m, \'residence\', :p, :v, :c, :q, :t, :s, :ch, :g, :vi, :av, :num, :ref, 1)'
         );
         $stmt->execute([
             ':m' => $membreId, ':p' => $provinceId, ':v' => $enr['ville_id'], ':c' => $enr['commune_id'],
+            ':q' => $lieu['quartier_id'], ':t' => $enr['territoire_id'], ':s' => $enr['secteur_id'],
+            ':ch' => $enr['chefferie_id'], ':g' => $lieu['groupement_id'], ':vi' => $lieu['village_id'],
             ':av' => $avenue ?: null, ':num' => $val('numero', 20) ?: null,
             ':ref' => $quartier !== '' ? ($milieu === 'rural' ? 'Village / localité : ' : 'Quartier : ') . $quartier : null,
         ]);
     }
     if ($origineProvinceId) {
-        $stmt = $pdo->prepare('INSERT INTO membre_origines (membre_id, pays_id, province_id, territoire_id) VALUES (:m, 1, :p, :t)');
-        $stmt->execute([':m' => $membreId, ':p' => $origineProvinceId, ':t' => $origineTerritoireId]);
+        $stmt = $pdo->prepare(
+            'INSERT INTO membre_origines (membre_id, pays_id, province_id, territoire_id, secteur_id, chefferie_id, groupement_id, village_id)
+             VALUES (:m, 1, :p, :t, :s, :c, :g, :v)'
+        );
+        $stmt->execute([':m' => $membreId, ':p' => $origineProvinceId, ':t' => $origineTerritoireId,
+            ':s' => $origine['secteur_id'], ':c' => $origine['chefferie_id'],
+            ':g' => $origine['groupement_id'], ':v' => $origine['village_id']]);
     }
     $stmt = $pdo->prepare('INSERT INTO membre_contacts (membre_id, type, valeur, est_principal) VALUES (:m, :t, :v, :p)');
     $stmt->execute([':m' => $membreId, ':t' => 'telephone', ':v' => $telephone, ':p' => 1]);

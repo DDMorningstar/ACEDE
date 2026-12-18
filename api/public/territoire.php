@@ -1,7 +1,7 @@
 <?php
 /**
  * ACEDE — API PUBLIQUE : référentiel territorial pour la page d'adhésion
- * GET /api/public/territoire.php?niveau=villes|communes|territoires|secteurs|chefferies&parent_id=N
+ * GET /api/public/territoire.php?niveau=villes|communes|territoires|secteurs|chefferies|quartiers|groupements_secteur|groupements_chefferie|villages&parent_id=N
  *
  * Lecture seule, sans connexion, limitée aux noms d'entités administratives
  * (données publiques). Aucune donnée de membre.
@@ -16,6 +16,10 @@ $niveaux = [
     'communes_ville' => ['communes', 'ville_id'],
     'secteurs'    => ['secteurs', 'territoire_id'],
     'chefferies'  => ['chefferies', 'territoire_id'],
+    'quartiers'   => ['quartiers', 'commune_id'],
+    'groupements_secteur'   => ['groupements', 'secteur_id'],
+    'groupements_chefferie' => ['groupements', 'chefferie_id'],
+    'villages'    => ['villages', 'groupement_id'],
 ];
 $niveau = (string) ($_GET['niveau'] ?? '');
 $parentId = (int) ($_GET['parent_id'] ?? 0);
