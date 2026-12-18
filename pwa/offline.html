@@ -58,11 +58,18 @@
             Les données déjà consultées restent disponibles.
         </p>
         <button class="btn" onclick="window.location.reload()">Réessayer</button>
+        <p style="margin-top:14px"><a id="lienFormulaire" href="/adhesions/formulaire">Saisir une adhésion hors ligne</a><br>
+            <small>(si le formulaire a déjà été ouvert une fois sur cet appareil)</small></p>
         <div class="marque">ACEDE — Gestion nationale des membres · RDC</div>
     </div>
     <script>
         // Recharger automatiquement dès que la connexion revient
         window.addEventListener('online', function () { window.location.reload(); });
+        // Lien vers le formulaire selon le dossier d'installation (racine ou /ACEDE)
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            document.getElementById('lienFormulaire').href = navigator.serviceWorker.controller.scriptURL
+                .replace(/\/pwa\/service-worker\.js.*$/, '') + '/adhesions/formulaire';
+        }
     </script>
 </body>
 </html>

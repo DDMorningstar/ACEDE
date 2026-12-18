@@ -32,6 +32,13 @@ require TEMPLATES_PATH . '/header.php';
     </a>
 </div>
 
+<?php if (!$membreId): ?>
+<div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 small" id="bandeauHorsLigne">
+    <span id="texteHorsLigne"><i class="bi bi-wifi me-1"></i>Saisie possible sans réseau sur cet appareil.</span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnMajHorsLigne"><i class="bi bi-arrow-repeat me-1"></i>Mettre à jour les listes</button>
+</div>
+<?php endif; ?>
+
 <form id="formAdhesion" class="formulaire-adhesion" autocomplete="off">
 
     <!-- 1. Identité -->
@@ -376,8 +383,8 @@ ob_start();
     function chargerOptions(select, niveau, parent, parentId, valeurSelectionnee) {
         select.innerHTML = '<option value="">—</option>';
         if (parent && !parentId) { return Promise.resolve(); }
-        var qs = 'niveau=' + niveau + (parent ? '&parent=' + parent + '&parent_id=' + parentId : '');
-        return App.ajax('api/territoire/options.php?' + qs).then(function (rep) {
+        // Serveur si possible, sinon référentiel gardé sur l'appareil (hors ligne)
+        return HorsLigne.options(niveau, parent, parentId).then(function (rep) {
             if (!rep.success) { return; }
             rep.data.forEach(function (o) {
                 var opt = document.createElement('option');
@@ -420,7 +427,7 @@ ob_start();
         select.innerHTML = '<option value="">—</option>';
         if (!territoireId) { return Promise.resolve(); }
         var charger = function (niveau, prefixe, libelle) {
-            return App.ajax('api/territoire/options.php?niveau=' + niveau + '&parent=territoire_id&parent_id=' + territoireId, { silencieux: true })
+            return HorsLigne.options(niveau, 'territoire_id', territoireId)
                 .then(function (rep) {
                     if (!rep.success || !rep.data.length) { return; }
                     var groupe = document.createElement('optgroup');
@@ -496,8 +503,7 @@ ob_start();
         selSecteurChefferie.innerHTML = '<option value="">—</option>';
         if (!territoireId) { return Promise.resolve(); }
         var charger = function (niveau, prefixe, libelle) {
-            return App.ajax('api/territoire/options.php?niveau=' + niveau
-                + '&parent=territoire_id&parent_id=' + territoireId).then(function (rep) {
+            return HorsLigne.options(niveau, 'territoire_id', territoireId).then(function (rep) {
                 if (!rep.success || !rep.data.length) { return; }
                 var groupe = document.createElement('optgroup');
                 groupe.label = libelle;
@@ -731,15 +737,85 @@ ob_start();
         return fd;
     }
 
+    // ------------------------------------------------------------------
+    // Hors ligne : référentiel des provinces choisies gardé sur l'appareil,
+    // et adhésion mise en file d'attente si le réseau manque.
+    // ------------------------------------------------------------------
+    function majBandeauHorsLigne() {
+        var bandeau = document.getElementById('bandeauHorsLigne');
+        if (!bandeau || !window.HorsLigne) { return; }
+        HorsLigne.provincesPreparees().then(function (liste) {
+            var noms = liste.map(function (p) { return p.province; }).join(', ');
+            bandeau.classList.toggle('alert-warning', !navigator.onLine);
+            bandeau.classList.toggle('alert-light', navigator.onLine);
+            document.getElementById('texteHorsLigne').innerHTML = (navigator.onLine
+                ? '<i class="bi bi-wifi me-1"></i>En ligne. '
+                : '<i class="bi bi-wifi-off me-1"></i><strong>Hors ligne</strong> : la saisie continue, l\'adhésion sera envoyée au retour du réseau. ')
+                + (noms ? 'Listes disponibles sans réseau : ' + App.esc(noms) + '.'
+                        : 'Choisissez une province (en ligne) pour garder ses listes sur cet appareil.');
+        });
+    }
+    function preparer(provinceId) {
+        if (window.HorsLigne && provinceId) { HorsLigne.preparerProvince(provinceId).then(majBandeauHorsLigne); }
+    }
+    selProvince.addEventListener('change', function () { preparer(selProvince.value); });
+    selOrigineProvince.addEventListener('change', function () { preparer(selOrigineProvince.value); });
+    window.addEventListener('online', majBandeauHorsLigne);
+    window.addEventListener('offline', majBandeauHorsLigne);
+    document.addEventListener('DOMContentLoaded', function () {
+        majBandeauHorsLigne();
+        if (selProvince.value) { preparer(selProvince.value); }
+        var maj = document.getElementById('btnMajHorsLigne');
+        if (maj) {
+            maj.addEventListener('click', function () {
+                if (!navigator.onLine) { App.toast('warning', 'Connexion nécessaire pour mettre à jour les listes.'); return; }
+                var ids = [selProvince.value, selOrigineProvince.value].filter(Boolean);
+                if (!ids.length) { App.toast('info', 'Choisissez d\'abord une province.'); return; }
+                Promise.all(ids.map(function (id) { return HorsLigne.preparerProvince(id, true); })).then(function () {
+                    App.toast('success', 'Listes mises à jour sur cet appareil.');
+                    majBandeauHorsLigne();
+                });
+            });
+        }
+    });
+
+    function resumeDossier() {
+        return [form.elements['nom'].value, form.elements['postnom'].value, form.elements['prenom'].value]
+            .filter(Boolean).join(' ') + (form.elements['telephone'].value ? ' — ' + form.elements['telephone'].value : '');
+    }
+    function enregistrerHorsLigne(action) {
+        if (membreId) {
+            Swal.fire({ icon: 'warning', title: 'Hors ligne', text: 'La modification d\'un dossier existant demande une connexion. Seules les nouvelles adhésions peuvent être saisies sans réseau.' });
+            return Promise.resolve(false);
+        }
+        return HorsLigne.mettreEnFile(collecter(action), resumeDossier()).then(function () {
+            Swal.fire({ icon: 'success', title: 'Enregistrée sur l\'appareil',
+                text: 'Pas de réseau : l\'adhésion est gardée sur ce téléphone et sera envoyée automatiquement dès le retour de la connexion.',
+                confirmButtonText: 'Nouvelle adhésion' }).then(function () { window.location.reload(); });
+            return true;
+        }, function () {
+            Swal.fire({ icon: 'error', title: 'Enregistrement impossible', text: 'Le stockage de cet appareil est indisponible.' });
+            return false;
+        });
+    }
+
     var envoiEnCours = false;
     function envoyer(action) {
         if (envoiEnCours) { return; }
         if (!form.reportValidity()) { return; }
+        if (!navigator.onLine && window.HorsLigne) { enregistrerHorsLigne(action); return; }
         envoiEnCours = true;
         document.getElementById('btnBrouillon').disabled = true;
         document.getElementById('btnSoumettre').disabled = true;
 
         App.ajax('api/adhesions/enregistrer.php', { method: 'POST', data: collecter(action) }).then(function (rep) {
+            if (!rep.success && window.HorsLigne && HorsLigne.horsLigne(rep)) {
+                envoiEnCours = false;
+                document.getElementById('btnBrouillon').disabled = false;
+                document.getElementById('btnSoumettre').disabled = false;
+                enregistrerHorsLigne(action);
+                return;
+            }
             if (!rep.success) {
                 envoiEnCours = false;
                 document.getElementById('btnBrouillon').disabled = false;
@@ -764,10 +840,12 @@ ob_start();
                 App.toast('success', rep.message);
                 setTimeout(suite, 900);
             }
-        }).catch(function () {
+        }).catch(function (err) {
             envoiEnCours = false;
             document.getElementById('btnBrouillon').disabled = false;
             document.getElementById('btnSoumettre').disabled = false;
+            // Réseau coupé pendant l'envoi (sans réponse du serveur) : garder sur l'appareil
+            if (window.HorsLigne && !(err && err.meta)) { enregistrerHorsLigne(action); }
         });
     }
 

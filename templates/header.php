@@ -19,6 +19,7 @@ $utilisateurConnecte = Auth::utilisateur();
     <!-- Jetons et configuration pour app.js (aucune donnée sensible) -->
     <meta name="base-url" content="<?= e(BASE_URL) ?>">
     <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
+    <meta name="utilisateur-id" content="<?= (int) Auth::id() ?>">
 
     <!-- PWA -->
     <link rel="manifest" href="<?= e(asset_url('pwa/manifest.json')) ?>">

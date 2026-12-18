@@ -25,6 +25,7 @@
 
 <!-- Application ACEDE -->
 <script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/hors-ligne.js')) ?>"></script>
 
 <?php if (!empty($scriptsSupplementaires)) { echo $scriptsSupplementaires; } ?>
 </body>

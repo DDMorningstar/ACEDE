@@ -433,6 +433,8 @@
                     confirmButtonColor: App.couleur('accent')
                 }).then(function (resultat) {
                     if (resultat.isConfirmed) {
+                        // Ne pas laisser la page du formulaire (avec la session) sur l'appareil
+                        if (window.caches) { caches.delete('acede-pages'); }
                         App.ajax('api/auth/logout.php', { method: 'POST' }).then(function (rep) {
                             window.location.href = (rep.data && rep.data.redirect) || (App.baseUrl + '/connexion');
                         }).catch(function () {
