@@ -18,7 +18,7 @@ if ($jeton !== '') {
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare(
             'SELECT c.id, c.numero_carte, c.statut, c.date_emission, c.date_expiration,
-                    m.nom, m.postnom, m.prenom, m.numero_national, m.statut AS statut_membre,
+                    m.id AS membre_id, m.categorie, m.nom, m.postnom, m.prenom, m.numero_national, m.statut AS statut_membre,
                     p.nom AS province_nom
              FROM cartes_membres c
              INNER JOIN membres m ON m.id = c.membre_id
@@ -42,6 +42,25 @@ if ($jeton !== '') {
             $resultat = 'valide';
         }
 
+        // Cotisation de l'année en cours (si un montant est fixé pour sa catégorie)
+        $cotisation = null;
+        if ($carte && $resultat === 'valide') {
+            try {
+                $stmt = $pdo->prepare(
+                    "SELECT t.montant * CASE t.periodicite WHEN 'mensuelle' THEN 12 WHEN 'trimestrielle' THEN 4 ELSE 1 END AS du,
+                            (SELECT COALESCE(SUM(c.montant), 0) FROM cotisations c
+                              WHERE c.membre_id = :m AND c.annee = :a AND c.annule_le IS NULL) AS paye
+                     FROM cotisation_tarifs t WHERE t.categorie = :cat"
+                );
+                $stmt->execute([':m' => $carte['membre_id'], ':a' => (int) date('Y'), ':cat' => $carte['categorie']]);
+                $ligne = $stmt->fetch();
+                if ($ligne && (float) $ligne['du'] > 0) {
+                    $cotisation = (float) $ligne['paye'] >= (float) $ligne['du'];
+                }
+            } catch (Throwable $e) {
+                $cotisation = null; // module pas encore migré
+            }
+        }
         // Journalisation de la vérification
         $stmt = $pdo->prepare(
             'INSERT INTO verifications_cartes (carte_id, jeton_saisi, resultat, ip, user_agent)
@@ -165,6 +184,10 @@ $logoParti = ($logoParti && is_file(ROOT_PATH . '/' . ltrim($logoParti, '/')))
                             <strong><?= e($carte['province_nom'] ?? '—') ?></strong></div>
                         <div><span class="libelle">Validité</span>
                             <strong><?= e(format_date_fr($carte['date_emission'])) ?> → <?= e(format_date_fr($carte['date_expiration'])) ?></strong></div>
+                        <?php if (isset($cotisation) && $cotisation !== null): ?>
+                            <div><span class="libelle">Cotisation <?= (int) date('Y') ?></span>
+                                <strong style="color: <?= $cotisation ? '#198754' : '#fd7e14' ?>"><?= $cotisation ? 'En règle' : 'Non à jour' ?></strong></div>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
             <?php else: ?>

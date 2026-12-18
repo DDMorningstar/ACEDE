@@ -113,6 +113,7 @@ Options -Indexes -MultiViews
     # ------------------------------------------------------------------
     RewriteRule ^connexion/?$ login.php [END,QSA]
     RewriteRule ^verifier/?$ verifier.php [END,QSA]
+    RewriteRule ^suivi/?$ suivi.php [END,QSA]
     RewriteRule ^adherer/?$ adherer.php [END,QSA]
     RewriteRule ^tableau-de-bord/?$ index.php [END,QSA]
     RewriteRule ^$ index.php [END]
@@ -134,6 +135,8 @@ Options -Indexes -MultiViews
     RewriteRule ^affectations/?$ modules/affectations/index.php [END,QSA]
     RewriteRule ^territoire/?$ modules/territoire/index.php [END,QSA]
     RewriteRule ^territoire/referentiel/?$ modules/territoire/referentiel.php [END,QSA]
+    RewriteRule ^cotisations/?$ modules/cotisations/index.php [END,QSA]
+    RewriteRule ^cotisations/recu/?$ modules/cotisations/recu.php [END,QSA]
     RewriteRule ^utilisateurs/?$ modules/utilisateurs/index.php [END,QSA]
     RewriteRule ^rapports/?$ modules/rapports/index.php [END,QSA]
     RewriteRule ^provinces/?$ modules/provinces/index.php [END,QSA]

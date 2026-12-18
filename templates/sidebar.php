@@ -18,6 +18,7 @@ $elementsMenu = [
     ['adhesions',    'Adhésions',           'bi-person-plus',       'membres.creer',     route('adhesions')],
     ['validation',   'Validation',          'bi-clipboard-check',   'membres.valider',   route('validation')],
     ['cartes',       'Cartes de membre',    'bi-credit-card-2-front', 'cartes.generer',  route('cartes')],
+    ['cotisations',  'Cotisations',         'bi-cash-coin',         'cotisations.voir',  route('cotisations')],
     ['structures',   'Structures du parti', 'bi-diagram-3',         'structures.voir',   route('structures')],
     ['affectations', 'Affectations',        'bi-person-badge',      'structures.voir',   route('affectations')],
     ['territoire',   'Territoire',          'bi-geo-alt',           'territoire.voir',   route('territoire')],

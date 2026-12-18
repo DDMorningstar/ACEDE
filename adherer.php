@@ -72,6 +72,7 @@ $logoUrl = ($logoParti && is_file(ROOT_PATH . '/' . ltrim((string) $logoParti, '
         <p class="text-muted">Notez-le. Un responsable de la province <strong id="provinceConfirmee"></strong>
             va vérifier votre demande et vous contacter au numéro indiqué.
             Après validation, vous recevrez votre numéro de membre et votre carte.</p>
+        <a href="<?= e(route('suivi')) ?>" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i>Suivre ma demande</a>
     </div>
 
     <form id="formAdhesion" novalidate>

@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-18-referentiel-localites';
+    private const VERSION = '2026-12-18-cotisations';
 
     public static function executer(): void
     {
@@ -56,6 +56,7 @@ final class Migrations
         self::categorieAutoriteMorale($pdo);
         self::adhesionPublique($pdo);
         self::referentielLocalites($pdo);
+        self::cotisations($pdo);
     }
 
     /**
@@ -302,6 +303,76 @@ final class Migrations
                KEY `idx_dp_tel` (`telephone`, `cree_le`)
              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
                COMMENT='Journal des demandes d adhésion en ligne (limitation des abus)'"
+        );
+    }
+
+    /**
+     * Cotisations : tarif par catégorie de membre (fixé au national),
+     * paiements encaissés par chaque entité, droits par rôle.
+     */
+    private static function cotisations(PDO $pdo): void
+    {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `cotisation_tarifs` (
+               `categorie` VARCHAR(30) NOT NULL,
+               `montant` DECIMAL(12,2) NOT NULL DEFAULT 0,
+               `devise` CHAR(3) NOT NULL DEFAULT 'CDF',
+               `periodicite` ENUM('mensuelle','trimestrielle','annuelle') NOT NULL DEFAULT 'annuelle',
+               `updated_by` INT UNSIGNED NULL,
+               `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+               PRIMARY KEY (`categorie`)
+             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+               COMMENT='Montant de la cotisation par catégorie de membre'"
+        );
+        $pdo->exec(
+            "INSERT IGNORE INTO cotisation_tarifs (categorie) VALUES
+               ('sympathisant'),('effectif'),('cadre'),('fondateur'),('honneur'),('autorite_morale')"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `cotisations` (
+               `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+               `numero_recu` VARCHAR(30) NOT NULL,
+               `membre_id` INT UNSIGNED NOT NULL,
+               `province_id` INT UNSIGNED NULL,
+               `annee` SMALLINT UNSIGNED NOT NULL,
+               `mois` TINYINT UNSIGNED NULL COMMENT 'Mois couvert (cotisation mensuelle)',
+               `montant` DECIMAL(12,2) NOT NULL,
+               `devise` CHAR(3) NOT NULL DEFAULT 'CDF',
+               `mode` ENUM('especes','mobile_money','virement','autre') NOT NULL DEFAULT 'especes',
+               `reference` VARCHAR(100) NULL COMMENT 'Référence Mobile Money / virement',
+               `date_paiement` DATE NOT NULL,
+               `observation` VARCHAR(255) NULL,
+               `created_by` INT UNSIGNED NULL,
+               `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+               `annule_le` DATETIME NULL,
+               `annule_par` INT UNSIGNED NULL,
+               `motif_annulation` VARCHAR(255) NULL,
+               PRIMARY KEY (`id`),
+               UNIQUE KEY `uk_cotisations_recu` (`numero_recu`),
+               KEY `idx_cotisations_membre` (`membre_id`, `annee`),
+               KEY `idx_cotisations_province` (`province_id`, `annee`),
+               CONSTRAINT `fk_cotisations_membre` FOREIGN KEY (`membre_id`) REFERENCES `membres`(`id`)
+             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+               COMMENT='Cotisations encaissées (jamais supprimées : annulation tracée)'"
+        );
+        $pdo->exec(
+            "INSERT IGNORE INTO permissions (code, module, libelle) VALUES
+               ('cotisations.voir', 'cotisations', 'Consulter les cotisations'),
+               ('cotisations.encaisser', 'cotisations', 'Encaisser et annuler des cotisations'),
+               ('cotisations.tarifs', 'cotisations', 'Fixer le montant des cotisations par catégorie')"
+        );
+        // Voir + encaisser : tous les rôles de gestion ; tarifs : rôles nationaux
+        $pdo->exec(
+            "INSERT IGNORE INTO role_permissions (role_id, permission_id)
+             SELECT r.id, p.id FROM roles r
+             INNER JOIN permissions p ON p.code IN ('cotisations.voir', 'cotisations.encaisser')
+             WHERE r.portee = 'national' OR r.code IN ('admin_provincial', 'admin_entite', 'ops_provincial')"
+        );
+        $pdo->exec(
+            "INSERT IGNORE INTO role_permissions (role_id, permission_id)
+             SELECT r.id, p.id FROM roles r
+             INNER JOIN permissions p ON p.code = 'cotisations.tarifs'
+             WHERE r.portee = 'national'"
         );
     }
 }

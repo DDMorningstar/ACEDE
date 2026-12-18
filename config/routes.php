@@ -11,6 +11,7 @@ return [
     'dashboard'           => '/tableau-de-bord',
     'login'               => '/connexion',
     'verifier'            => '/verifier',
+    'suivi'               => '/suivi',
     'adherer'             => '/adherer',
 
     'membres'             => '/membres',
@@ -30,6 +31,8 @@ return [
     'affectations'        => '/affectations',
     'territoire'          => '/territoire',
     'territoire.referentiel' => '/territoire/referentiel',
+    'cotisations'         => '/cotisations',
+    'cotisations.recu'    => '/cotisations/recu',
     'utilisateurs'        => '/utilisateurs',
     'rapports'            => '/rapports',
     'provinces'           => '/provinces',

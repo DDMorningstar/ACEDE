@@ -94,6 +94,7 @@ $jetonCsrf = Csrf::token();
             </p>
             <p class="text-center small mt-2 mb-0">
                 Pas encore membre ? <a href="<?= e(route('adherer')) ?>" class="fw-semibold">Adhérer en ligne</a>
+                · <a href="<?= e(route('suivi')) ?>">Suivre ma demande</a>
             </p>
         </div>
     </div>
