@@ -29,6 +29,7 @@ return [
     'structures'          => '/structures',
     'affectations'        => '/affectations',
     'territoire'          => '/territoire',
+    'territoire.referentiel' => '/territoire/referentiel',
     'utilisateurs'        => '/utilisateurs',
     'rapports'            => '/rapports',
     'provinces'           => '/provinces',

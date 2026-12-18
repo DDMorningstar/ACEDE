@@ -16,7 +16,7 @@
  */
 final class Migrations
 {
-    private const VERSION = '2026-12-18-adhesion-publique';
+    private const VERSION = '2026-12-18-referentiel-localites';
 
     public static function executer(): void
     {
@@ -55,6 +55,46 @@ final class Migrations
         self::niveauxAdministration($pdo);
         self::categorieAutoriteMorale($pdo);
         self::adhesionPublique($pdo);
+        self::referentielLocalites($pdo);
+    }
+
+    /**
+     * Référentiel géographique RDC (243Comunity, CC BY 4.0) : code d'origine
+     * des groupements, quartiers et villages, position GPS des villages et
+     * suivi des imports par province.
+     */
+    private static function referentielLocalites(PDO $pdo): void
+    {
+        foreach (['groupements', 'quartiers', 'villages'] as $table) {
+            if (!self::colonneExiste($pdo, $table, 'code_source')) {
+                $pdo->exec(
+                    "ALTER TABLE `$table`
+                       ADD COLUMN `code_source` INT UNSIGNED NULL
+                         COMMENT 'Identifiant dans le référentiel géographique RDC (243Comunity)',
+                       ADD UNIQUE KEY `uk_{$table}_code_source` (`code_source`)"
+                );
+            }
+        }
+        if (!self::colonneExiste($pdo, 'villages', 'latitude')) {
+            $pdo->exec(
+                "ALTER TABLE `villages`
+                   ADD COLUMN `latitude` DECIMAL(9,6) NULL COMMENT 'WGS 84',
+                   ADD COLUMN `longitude` DECIMAL(9,6) NULL COMMENT 'WGS 84'"
+            );
+        }
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `referentiel_imports` (
+               `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+               `fichier` VARCHAR(60) NOT NULL,
+               `province_id` INT UNSIGNED NULL,
+               `statistiques` TEXT NULL,
+               `importe_par` INT UNSIGNED NULL,
+               `importe_le` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+               PRIMARY KEY (`id`),
+               KEY `idx_ri_fichier` (`fichier`)
+             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+               COMMENT='Imports du référentiel géographique RDC, par province'"
+        );
     }
 
     /** Ajoute la catégorie « Autorité morale » à membres.categorie. */

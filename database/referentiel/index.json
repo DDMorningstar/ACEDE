@@ -1,0 +1,180 @@
+{
+ "source": "RDC Localités — 243Comunity (CC BY 4.0) — Référentiel géographique RDC v1.0 du 18/12/2026",
+ "provinces": [
+  {
+   "province": "Bas-Uele",
+   "fichier": "bas-uele.json.gz",
+   "entites": 58,
+   "groupements_quartiers": 350,
+   "villages": 1123
+  },
+  {
+   "province": "Haut-Katanga",
+   "fichier": "haut-katanga.json.gz",
+   "entites": 31,
+   "groupements_quartiers": 145,
+   "villages": 1617
+  },
+  {
+   "province": "Haut-Lomami",
+   "fichier": "haut-lomami.json.gz",
+   "entites": 24,
+   "groupements_quartiers": 190,
+   "villages": 1973
+  },
+  {
+   "province": "Haut-Uele",
+   "fichier": "haut-uele.json.gz",
+   "entites": 50,
+   "groupements_quartiers": 393,
+   "villages": 2035
+  },
+  {
+   "province": "Ituri",
+   "fichier": "ituri.json.gz",
+   "entites": 49,
+   "groupements_quartiers": 280,
+   "villages": 2886
+  },
+  {
+   "province": "Kasaï",
+   "fichier": "kasai.json.gz",
+   "entites": 31,
+   "groupements_quartiers": 517,
+   "villages": 6962
+  },
+  {
+   "province": "Kasaï-Central",
+   "fichier": "kasai-central.json.gz",
+   "entites": 44,
+   "groupements_quartiers": 451,
+   "villages": 4384
+  },
+  {
+   "province": "Kasaï-Oriental",
+   "fichier": "kasai-oriental.json.gz",
+   "entites": 27,
+   "groupements_quartiers": 352,
+   "villages": 1343
+  },
+  {
+   "province": "Kongo-Central",
+   "fichier": "kongo-central.json.gz",
+   "entites": 77,
+   "groupements_quartiers": 513,
+   "villages": 7074
+  },
+  {
+   "province": "Kwango",
+   "fichier": "kwango.json.gz",
+   "entites": 37,
+   "groupements_quartiers": 355,
+   "villages": 5628
+  },
+  {
+   "province": "Kwilu",
+   "fichier": "kwilu.json.gz",
+   "entites": 64,
+   "groupements_quartiers": 602,
+   "villages": 5691
+  },
+  {
+   "province": "Lomami",
+   "fichier": "lomami.json.gz",
+   "entites": 30,
+   "groupements_quartiers": 384,
+   "villages": 2468
+  },
+  {
+   "province": "Lualaba",
+   "fichier": "lualaba.json.gz",
+   "entites": 33,
+   "groupements_quartiers": 210,
+   "villages": 3159
+  },
+  {
+   "province": "Mai-Ndombe",
+   "fichier": "mai-ndombe.json.gz",
+   "entites": 33,
+   "groupements_quartiers": 127,
+   "villages": 1420
+  },
+  {
+   "province": "Maniema",
+   "fichier": "maniema.json.gz",
+   "entites": 43,
+   "groupements_quartiers": 347,
+   "villages": 2564
+  },
+  {
+   "province": "Mongala",
+   "fichier": "mongala.json.gz",
+   "entites": 16,
+   "groupements_quartiers": 218,
+   "villages": 1421
+  },
+  {
+   "province": "Nord-Kivu",
+   "fichier": "nord-kivu.json.gz",
+   "entites": 39,
+   "groupements_quartiers": 238,
+   "villages": 3151
+  },
+  {
+   "province": "Nord-Ubangi",
+   "fichier": "nord-ubangi.json.gz",
+   "entites": 17,
+   "groupements_quartiers": 167,
+   "villages": 1247
+  },
+  {
+   "province": "Sankuru",
+   "fichier": "sankuru.json.gz",
+   "entites": 47,
+   "groupements_quartiers": 462,
+   "villages": 2675
+  },
+  {
+   "province": "Sud-Kivu",
+   "fichier": "sud-kivu.json.gz",
+   "entites": 33,
+   "groupements_quartiers": 285,
+   "villages": 2565
+  },
+  {
+   "province": "Sud-Ubangi",
+   "fichier": "sud-ubangi.json.gz",
+   "entites": 23,
+   "groupements_quartiers": 191,
+   "villages": 1448
+  },
+  {
+   "province": "Tanganyika",
+   "fichier": "tanganyika.json.gz",
+   "entites": 36,
+   "groupements_quartiers": 163,
+   "villages": 2461
+  },
+  {
+   "province": "Tshopo",
+   "fichier": "tshopo.json.gz",
+   "entites": 71,
+   "groupements_quartiers": 384,
+   "villages": 2404
+  },
+  {
+   "province": "Tshuapa",
+   "fichier": "tshuapa.json.gz",
+   "entites": 31,
+   "groupements_quartiers": 231,
+   "villages": 1787
+  },
+  {
+   "province": "Équateur",
+   "fichier": "equateur.json.gz",
+   "entites": 30,
+   "groupements_quartiers": 214,
+   "villages": 1789
+  }
+ ]
+}

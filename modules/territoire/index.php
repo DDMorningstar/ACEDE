@@ -23,9 +23,16 @@ require TEMPLATES_PATH . '/header.php';
         <p class="sous-titre-page mb-0">Provinces, villes, communes, quartiers, territoires, secteurs, chefferies, groupements, villages et avenues</p>
     </div>
     <?php if ($peutGerer): ?>
+        <div class="d-flex gap-2">
+        <?php if (Auth::estNational()): ?>
+            <a href="<?= e(route('territoire.referentiel')) ?>" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-cloud-download me-1"></i>Référentiel RDC
+            </a>
+        <?php endif; ?>
         <button type="button" class="btn btn-primary btn-sm" id="btnAjouter" disabled>
             <i class="bi bi-plus-lg me-1"></i>Ajouter
         </button>
+        </div>
     <?php endif; ?>
 </div>
 
